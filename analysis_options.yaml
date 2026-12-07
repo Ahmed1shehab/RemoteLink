@@ -24,6 +24,11 @@ analyzer:
     - "**/*.g.dart"
     - "**/*.freezed.dart"
     - "**/generated/**"
+    # Build output. On macOS runners `flutter pub get` resolves iOS plugins
+    # through Swift Package Manager and leaves their Dart sources under
+    # build/ios/SourcePackages — third-party code this repo does not own.
+    - "build/**"
+    - "**/build/**"
 
 linter:
   rules:

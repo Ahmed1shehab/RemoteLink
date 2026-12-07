@@ -39,7 +39,10 @@ flutter pub get
 
 echo
 echo "==> Formatting"
-dart format --set-exit-if-changed .
+# Tracked files only: `dart format .` ignores .gitignore, so build output —
+# such as the plugin sources `flutter pub get` vendors under
+# build/ios/SourcePackages on macOS — would otherwise fail the check.
+git ls-files -z -- '*.dart' | xargs -0 dart format --set-exit-if-changed
 
 echo
 echo "==> Analysing"
