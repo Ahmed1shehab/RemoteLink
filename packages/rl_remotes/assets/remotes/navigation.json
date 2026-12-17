@@ -1,0 +1,42 @@
+{
+  "id": "navigation",
+  "title": {"en": "Navigation", "ar": "التنقل"},
+  "icon": "navigation",
+  "platforms": ["windows", "macos", "linux"],
+  "requiredCapabilities": ["keyboard"],
+  "premium": false,
+  "controls": [
+    {
+      "type": "dpad",
+      "id": "arrows",
+      "label": {"en": "Arrows", "ar": "الأسهم"},
+      "up": {"type": "key", "keys": ["arrowUp"]},
+      "down": {"type": "key", "keys": ["arrowDown"]},
+      "left": {"type": "key", "keys": ["arrowLeft"]},
+      "right": {"type": "key", "keys": ["arrowRight"]},
+      "center": {"type": "key", "keys": ["enter"]}
+    },
+    {
+      "type": "grid",
+      "id": "navigation-actions",
+      "columns": 3,
+      "items": [
+        {
+          "id": "enter",
+          "label": {"en": "Enter", "ar": "إدخال"},
+          "action": {"type": "key", "keys": ["enter"]}
+        },
+        {
+          "id": "back",
+          "label": {"en": "Back", "ar": "رجوع"},
+          "action": {"type": "key", "keys": ["escape"]}
+        },
+        {
+          "id": "home",
+          "label": {"en": "Home", "ar": "الرئيسية"},
+          "action": {"type": "shortcut", "name": "showDesktop"}
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,60 @@
+{
+  "id": "media",
+  "title": {"en": "Media", "ar": "الوسائط"},
+  "icon": "media",
+  "platforms": ["windows", "macos", "linux"],
+  "requiredCapabilities": ["mediaControl"],
+  "premium": false,
+  "controls": [
+    {
+      "type": "grid",
+      "id": "transport",
+      "columns": 3,
+      "items": [
+        {
+          "id": "previous",
+          "label": {"en": "Previous", "ar": "السابق"},
+          "icon": "skip_previous",
+          "action": {"type": "media", "action": "previous"}
+        },
+        {
+          "id": "play-pause",
+          "label": {"en": "Play/Pause", "ar": "تشغيل/إيقاف"},
+          "icon": "play_pause",
+          "action": {"type": "media", "action": "playPause"}
+        },
+        {
+          "id": "next",
+          "label": {"en": "Next", "ar": "التالي"},
+          "icon": "skip_next",
+          "action": {"type": "media", "action": "next"}
+        }
+      ]
+    },
+    {
+      "type": "grid",
+      "id": "volume",
+      "columns": 3,
+      "items": [
+        {
+          "id": "volume-down",
+          "label": {"en": "Volume down", "ar": "خفض الصوت"},
+          "icon": "volume_down",
+          "action": {"type": "volume", "mode": "relative", "value": -0.05}
+        },
+        {
+          "id": "mute",
+          "label": {"en": "Mute", "ar": "كتم"},
+          "icon": "mute",
+          "action": {"type": "volume", "mode": "toggleMute", "value": 0}
+        },
+        {
+          "id": "volume-up",
+          "label": {"en": "Volume up", "ar": "رفع الصوت"},
+          "icon": "volume_up",
+          "action": {"type": "volume", "mode": "relative", "value": 0.05}
+        }
+      ]
+    }
+  ]
+}

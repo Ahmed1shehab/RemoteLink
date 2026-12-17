@@ -15,6 +15,7 @@ workspace:
   - packages/rl_crypto
   - packages/rl_transport
   - packages/rl_native
+  - packages/rl_remotes
   - apps/desktop
   - apps/mobile
   - tool/brand
