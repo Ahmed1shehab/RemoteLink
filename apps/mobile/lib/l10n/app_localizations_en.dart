@@ -2009,4 +2009,26 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get actionsSendFailed => 'Could not send the action.';
+
+  @override
+  String get latencyOverlayWatchGap => 'Watch gap';
+
+  @override
+  String get latencyOverlaySmootherQueue => 'Smoother queue';
+
+  @override
+  String get latencyOverlayTouchpadGap => 'Touchpad gap';
+
+  @override
+  String get latencyOverlayEmpty => '—';
+
+  @override
+  String latencyOverlayPercentiles(String p50, String p95) {
+    return 'p50 $p50 · p95 $p95 ms';
+  }
+
+  @override
+  String latencyOverlayQueuePercentiles(String p50, String p95, int slices) {
+    return 'p50 $p50 · p95 $p95 ms ($slices)';
+  }
 }

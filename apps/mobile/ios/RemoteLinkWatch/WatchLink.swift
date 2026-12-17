@@ -1,5 +1,8 @@
 import Combine
 import Foundation
+#if DEBUG
+import os
+#endif
 import WatchConnectivity
 import WatchKit
 
@@ -159,6 +162,17 @@ final class WatchLink: NSObject, ObservableObject {
     private var lastSend: Date?
     private var scheduled: Timer?
 
+    #if DEBUG
+    /// Log rolling sendMessageData round-trip percentiles every 50 replies.
+    private static let rttLogInterval = 50
+    private static let rttLogger = Logger(
+        subsystem: "com.remotelink.app.watchkitapp",
+        category: "WatchLink"
+    )
+    private var rttSamples: [Double] = []
+    private var rttMessageCount = 0
+    #endif
+
     private var session: WCSession { .default }
 
     override init() {
@@ -298,9 +312,20 @@ final class WatchLink: NSObject, ObservableObject {
         //
         // The reply handler is what opens the window again; its contents are
         // empty and irrelevant.
+        #if DEBUG
+        let sentAt = ProcessInfo.processInfo.systemUptime
+        #endif
         session.sendMessageData(payload.encoded, replyHandler: { [weak self] _ in
+            #if DEBUG
+            let rttMillis = (ProcessInfo.processInfo.systemUptime - sentAt) * 1000.0
+            #endif
             Task { @MainActor in
+                // Advance the send loop before recording stats so periodic
+                // sorting/logging never delays the next batch onto the wire.
                 self?.completed()
+                #if DEBUG
+                self?.recordRtt(millis: rttMillis)
+                #endif
             }
         }, errorHandler: { [weak self] _ in
             Task { @MainActor in
@@ -315,6 +340,38 @@ final class WatchLink: NSObject, ObservableObject {
         inFlight = max(0, inFlight - 1)
         pump()
     }
+
+    #if DEBUG
+    private func recordRtt(millis: Double) {
+        guard millis.isFinite, millis >= 0 else { return }
+        if rttSamples.capacity < Self.rttLogInterval {
+            rttSamples.reserveCapacity(Self.rttLogInterval)
+        }
+        rttSamples.append(millis)
+        rttMessageCount += 1
+        guard rttMessageCount % Self.rttLogInterval == 0 else { return }
+
+        let sorted = rttSamples.sorted()
+        let p50 = String(format: "%.1f", Self.percentile(sorted, 50))
+        let p95 = String(format: "%.1f", Self.percentile(sorted, 95))
+        let count = sorted.count
+        let total = rttMessageCount
+        Self.rttLogger.info(
+            "sendMessageData RTT (n=\(count, privacy: .public), total=\(total, privacy: .public)): p50=\(p50, privacy: .public)ms p95=\(p95, privacy: .public)ms"
+        )
+        rttSamples.removeAll(keepingCapacity: true)
+    }
+
+    private static func percentile(_ sorted: [Double], _ p: Double) -> Double {
+        guard !sorted.isEmpty else { return 0 }
+        if sorted.count == 1 { return sorted[0] }
+        let rank = (p / 100.0) * Double(sorted.count - 1)
+        let lowerIndex = Int(rank.rounded(.down))
+        let fraction = rank - Double(lowerIndex)
+        if lowerIndex >= sorted.count - 1 { return sorted[sorted.count - 1] }
+        return sorted[lowerIndex] + fraction * (sorted[lowerIndex + 1] - sorted[lowerIndex])
+    }
+    #endif
 
     private func schedulePump(after delay: TimeInterval) {
         guard scheduled == nil else { return }

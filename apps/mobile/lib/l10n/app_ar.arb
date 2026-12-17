@@ -539,5 +539,11 @@
   "actionsRefusedTier": "يتطلّب هذا الإجراء أذونات إضافية.",
   "actionsRefusedParameters": "لا يقبل هذا الإجراء أي وسيطات.",
   "actionsFailedToStart": "تعذّر على الكمبيوتر تشغيل الإجراء.",
-  "actionsSendFailed": "تعذّر إرسال الإجراء."
+  "actionsSendFailed": "تعذّر إرسال الإجراء.",
+  "latencyOverlayWatchGap": "فاصل الساعة",
+  "latencyOverlaySmootherQueue": "طابور التنعيم",
+  "latencyOverlayTouchpadGap": "فاصل اللوحة",
+  "latencyOverlayEmpty": "—",
+  "latencyOverlayPercentiles": "p50 {p50} · p95 {p95} مللي ث",
+  "latencyOverlayQueuePercentiles": "p50 {p50} · p95 {p95} مللي ث ({slices})"
 }

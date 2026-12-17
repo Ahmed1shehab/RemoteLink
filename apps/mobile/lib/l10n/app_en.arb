@@ -1182,5 +1182,34 @@
   "actionsRefusedTier": "This action requires more permissions.",
   "actionsRefusedParameters": "This action cannot accept parameters.",
   "actionsFailedToStart": "The computer could not start the action.",
-  "actionsSendFailed": "Could not send the action."
+  "actionsSendFailed": "Could not send the action.",
+  "latencyOverlayWatchGap": "Watch gap",
+  "latencyOverlaySmootherQueue": "Smoother queue",
+  "latencyOverlayTouchpadGap": "Touchpad gap",
+  "latencyOverlayEmpty": "—",
+  "latencyOverlayPercentiles": "p50 {p50} · p95 {p95} ms",
+  "@latencyOverlayPercentiles": {
+    "placeholders": {
+      "p50": {
+        "type": "String"
+      },
+      "p95": {
+        "type": "String"
+      }
+    }
+  },
+  "latencyOverlayQueuePercentiles": "p50 {p50} · p95 {p95} ms ({slices})",
+  "@latencyOverlayQueuePercentiles": {
+    "placeholders": {
+      "p50": {
+        "type": "String"
+      },
+      "p95": {
+        "type": "String"
+      },
+      "slices": {
+        "type": "int"
+      }
+    }
+  }
 }

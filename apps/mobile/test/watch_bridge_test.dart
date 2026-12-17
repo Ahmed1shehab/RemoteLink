@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:remotelink_mobile/src/app/providers.dart';
+import 'package:remotelink_mobile/src/features/input/latency_metrics.dart';
 import 'package:remotelink_mobile/src/features/input/pointer_controller.dart';
 import 'package:remotelink_mobile/src/features/premium/billing_gateway.dart';
 import 'package:remotelink_mobile/src/features/premium/premium_providers.dart';
@@ -469,6 +470,66 @@ void main() {
         isEmpty,
       );
     });
+
+    test('records batch arrival gaps and queue depth without changing output',
+        () {
+      final batchGapStats = LatencyStats(capacity: 32);
+      final queueDepthStats = LatencyStats(capacity: 64);
+
+      final plain = WatchMotionSmoother(predictMotion: true);
+      final instrumented = WatchMotionSmoother(
+        predictMotion: true,
+        batchGapStats: batchGapStats,
+        queueDepthStats: queueDepthStats,
+      );
+
+      final plainMoves = <MouseMove?>[];
+      final instrumentedMoves = <MouseMove?>[];
+
+      var now = DateTime(2026);
+      const gaps = <int>[100, 150, 200, 420, 1500, 120];
+      // First batch has no prior arrival to measure a gap against.
+      plain.addBatch(40, 20, now);
+      instrumented.addBatch(40, 20, now);
+
+      for (final gapMs in gaps) {
+        for (var tick = 0; tick < 5; tick++) {
+          plainMoves.add(plain.slice());
+          instrumentedMoves.add(instrumented.slice());
+        }
+        now = now.add(Duration(milliseconds: gapMs));
+        plain.addBatch(40, 20, now);
+        instrumented.addBatch(40, 20, now);
+      }
+
+      plain.land();
+      instrumented.land();
+      while (!plain.isIdle || !instrumented.isIdle) {
+        plainMoves.add(plain.slice());
+        instrumentedMoves.add(instrumented.slice());
+      }
+
+      // Calling slice() once idle must not pollute queueDepthStats with zeros.
+      final depthCountBeforeIdle = queueDepthStats.count;
+      expect(instrumented.slice(), isNull);
+      expect(queueDepthStats.count, depthCountBeforeIdle);
+
+      // Output is identical down to every single tick.
+      expect(instrumentedMoves, hasLength(plainMoves.length));
+      for (var i = 0; i < plainMoves.length; i++) {
+        expect(instrumentedMoves[i]?.deltaX, plainMoves[i]?.deltaX);
+        expect(instrumentedMoves[i]?.deltaY, plainMoves[i]?.deltaY);
+      }
+
+      // The 1500 ms pause is ignored (>= 1000 ms restart threshold); the 420 ms
+      // slow batch is recorded unclamped so tail latency stays visible.
+      expect(batchGapStats.count, 5);
+      expect(batchGapStats.p50, closeTo(150.0, 1e-9));
+      expect(batchGapStats.max, closeTo(420.0, 1e-9));
+      expect(queueDepthStats.isNotEmpty, isTrue);
+      expect(queueDepthStats.p50, greaterThan(0));
+      expect(queueDepthStats.p95, greaterThanOrEqualTo(queueDepthStats.p50!));
+    });
   });
 
   group('the relay', () {
@@ -619,6 +680,30 @@ void main() {
       final latest = channel.published.last;
       expect(latest['connected'], isTrue);
       expect(latest['peer'], 'Studio Mac');
+    });
+
+    test('records watch batch arrival gap and queue depth into telemetry',
+        () async {
+      channel.send(<String, Object?>{
+        't': 'move',
+        'dx': 10.0,
+        'dy': 0.0,
+        'path': <double>[5.0, 0.0, 25.0, 5.0, 0.0, 25.0],
+      });
+      await Future<void>.delayed(const Duration(milliseconds: 30));
+      channel.send(<String, Object?>{
+        't': 'move',
+        'dx': 10.0,
+        'dy': 0.0,
+        'path': <double>[5.0, 0.0, 25.0, 5.0, 0.0, 25.0],
+      });
+      await Future<void>.delayed(const Duration(milliseconds: 30));
+
+      final telemetry = container.read(latencyTelemetryProvider);
+      expect(telemetry.watchBatchGap.isNotEmpty, isTrue);
+      expect(telemetry.watchBatchGap.p50, greaterThan(0));
+      expect(telemetry.watchQueueDepth.isNotEmpty, isTrue);
+      expect(telemetry.watchQueueDepth.p50, greaterThan(0));
     });
   });
 }
