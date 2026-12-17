@@ -25,6 +25,14 @@ const int kClipboardHistoryCapacity = 25;
 /// [kClipboardHistoryCapacity] is a real bound rather than an aspiration.
 const int kMaxPinnedClipboardEntries = kClipboardHistoryCapacity - 1;
 
+/// How many bytes of entry data a clipboard history keeps in total.
+///
+/// The entry cap alone is not a memory bound: twenty-five screenshots can add up
+/// to hundreds of megabytes, and every one of them is a copy of something the
+/// user copied. Sixteen mebibytes is enough for a useful run of images while
+/// keeping the history a convenience rather than an archive.
+const int kClipboardHistoryMaxBytes = 16 * 1024 * 1024;
+
 /// What a history entry holds.
 ///
 /// This deliberately mirrors `ClipboardContentType` in `rl_protocol` without
@@ -268,21 +276,25 @@ abstract interface class ClipboardHistoryStore {
 ///
 /// ## Eviction and pinning
 ///
-/// The ring holds [kClipboardHistoryCapacity] entries and evicts the oldest
-/// *unpinned* one to make room. See [kMaxPinnedClipboardEntries] for why the
-/// pin count is capped one below the capacity.
+/// The ring holds [kClipboardHistoryCapacity] entries and at most
+/// [kClipboardHistoryMaxBytes] of data, and evicts the oldest *unpinned* entry
+/// to make room. See [kMaxPinnedClipboardEntries] for why the pin count is
+/// capped one below the capacity.
 final class ClipboardHistory {
   ClipboardHistory({
     Clock? clock,
     int capacity = kClipboardHistoryCapacity,
     int maxPinned = kMaxPinnedClipboardEntries,
+    int maxBytes = kClipboardHistoryMaxBytes,
   })  : _clock = clock ?? SystemClock(),
         _capacity = capacity,
-        _maxPinned = maxPinned < capacity ? maxPinned : capacity - 1;
+        _maxPinned = maxPinned < capacity ? maxPinned : capacity - 1,
+        _maxBytes = maxBytes;
 
   final Clock _clock;
   final int _capacity;
   final int _maxPinned;
+  final int _maxBytes;
 
   final Log _log = Log.scoped('clipboard.history');
   final List<ClipboardHistoryEntry> _entries = <ClipboardHistoryEntry>[];
@@ -309,6 +321,15 @@ final class ClipboardHistory {
   bool get canPinMore => pinnedCount < _maxPinned;
 
   int get maxPinned => _maxPinned;
+
+  /// Total bytes held by the entries currently in the ring.
+  int get byteLength {
+    var total = 0;
+    for (final entry in _entries) {
+      total += entry.byteLength;
+    }
+    return total;
+  }
 
   ClipboardHistorySnapshot get snapshot => ClipboardHistorySnapshot(
         entries: _presentationEntries,
@@ -467,6 +488,20 @@ final class ClipboardHistory {
         // Unreachable while _maxPinned < _capacity, which the constructor
         // enforces. Bail rather than loop forever if that ever stops holding.
         _log.warn('clipboard history is entirely pinned; cannot evict');
+        return;
+      }
+      _entries.removeAt(victim);
+    }
+
+    // The byte cap is independent of the entry count: a handful of images can
+    // blow past it long before the ring is full. Same order as the count
+    // eviction — oldest unpinned first, so pinned entries are never dropped.
+    while (byteLength > _maxBytes) {
+      final victim = _entries.lastIndexWhere((entry) => !entry.pinned);
+      if (victim == -1) {
+        // Only reachable when pinned entries alone exceed the cap. There is no
+        // unpinned victim left, so stop rather than dropping a pin.
+        _log.warn('clipboard history is over the byte cap and entirely pinned');
         return;
       }
       _entries.removeAt(victim);
