@@ -294,6 +294,68 @@ void main() {
       expect(File('${elsewhere.path}/report.bin').existsSync(), isFalse);
     });
   });
+
+  group('partial transfer directory cleanup', () {
+    test('committing the last file removes the transfer folder', () async {
+      final store = FileTransferStore(
+        destination,
+        diskSpaceProbe: (_) async => 10 * 1024 * 1024,
+      );
+      final offer = FileOffer(
+        transferId: 'multi-commit',
+        files: <OfferedFile>[
+          OfferedFile(
+            fileId: 'file-1',
+            fileName: 'first.bin',
+            size: 4,
+            fileType: 'application/octet-stream',
+          ),
+          OfferedFile(
+            fileId: 'file-2',
+            fileName: 'second.bin',
+            size: 4,
+            fileType: 'application/octet-stream',
+          ),
+        ],
+      );
+
+      final prepared = await store.prepare(offer, namespace: 'peer-1');
+      final partialRoot = Directory('${destination.path}/.remotelink-partials');
+      expect(partialRoot.listSync(), hasLength(1));
+
+      await prepared['file-1']!.write(0, Uint8List.fromList(<int>[1, 2, 3, 4]));
+      await prepared['file-1']!.commit();
+      expect(
+        partialRoot.listSync(),
+        hasLength(1),
+        reason: 'folder stays while file-2 is still in flight',
+      );
+
+      await prepared['file-2']!.write(0, Uint8List.fromList(<int>[5, 6, 7, 8]));
+      await prepared['file-2']!.commit();
+      expect(
+        partialRoot.listSync(),
+        isEmpty,
+        reason: 'empty manifest removes the transfer folder on commit',
+      );
+    });
+
+    test('deleting the last partial removes the transfer folder', () async {
+      final store = FileTransferStore(
+        destination,
+        diskSpaceProbe: (_) async => 10 * 1024 * 1024,
+      );
+      final prepared = await store.prepare(
+        _offer('delete-cleanup', 4),
+        namespace: 'peer-1',
+      );
+      final partialRoot = Directory('${destination.path}/.remotelink-partials');
+      expect(partialRoot.listSync(), hasLength(1));
+
+      await prepared['file-1']!.delete();
+      expect(partialRoot.listSync(), isEmpty);
+    });
+  });
 }
 
 FileOffer _offer(String transferId, int size) => FileOffer(

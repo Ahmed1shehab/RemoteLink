@@ -17,6 +17,7 @@ library;
 
 export 'src/discovery/beacon.dart';
 export 'src/discovery/udp_discovery.dart';
+export 'src/transfer/janitor.dart';
 export 'src/transfer/receiver.dart';
 export 'src/transfer/sender.dart';
 export 'src/transfer/storage.dart';

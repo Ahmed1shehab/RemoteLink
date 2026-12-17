@@ -219,6 +219,25 @@ final incomingTransferStoreProvider =
   return FileTransferStore(destination);
 });
 
+/// Startup transfer storage sweep function, injectable for tests.
+typedef StartupTransferSweep = Future<TransferJanitorReport> Function();
+
+/// Sweeps stale partial transfers under the desktop download directory.
+///
+/// Resolved through a provider so tests can verify startup scheduling without
+/// touching host OS folders.
+final startupTransferSweepProvider = Provider<StartupTransferSweep>((ref) {
+  final clock = ref.watch(clockProvider);
+  return () async {
+    final root = await ref.read(downloadDirectoryProvider.future);
+    return TransferJanitor.sweep(
+      root,
+      TransferJanitor.defaultMaxAge,
+      clock.now(),
+    );
+  };
+});
+
 /// Changes where incoming files are saved.
 ///
 /// Writes the store's destination in place rather than invalidating the

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:rl_core/rl_core.dart';
@@ -16,6 +18,7 @@ import 'src/features/host/host_providers.dart';
 import 'src/features/host/nearby_prompts.dart';
 import 'src/features/premium/premium_providers.dart';
 import 'src/features/share/share_intake.dart';
+import 'src/features/transfer/transfer_controller.dart';
 import 'src/features/watch/watch_bridge.dart';
 
 /// Entry point for the phone app.
@@ -80,11 +83,45 @@ final GlobalKey<ScaffoldMessengerState> scaffoldMessengerKey =
 /// pushed from there has nothing to push onto.
 final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
 
-class RemoteLinkApp extends ConsumerWidget {
+class RemoteLinkApp extends ConsumerStatefulWidget {
   const RemoteLinkApp({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<RemoteLinkApp> createState() => _RemoteLinkAppState();
+}
+
+class _RemoteLinkAppState extends ConsumerState<RemoteLinkApp> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      unawaited(_runStartupJanitor());
+    });
+  }
+
+  Future<void> _runStartupJanitor() async {
+    try {
+      final report = await ref.read(startupTransferSweepProvider)();
+      if (!report.isEmpty) {
+        Log.scoped('mobile.transfer.janitor').info(
+          'swept stale transfer storage',
+          fields: <String, Object?>{
+            'removedDirectories': report.removedDirectories,
+            'removedFiles': report.removedFiles,
+            'reclaimedBytes': report.reclaimedBytes,
+          },
+        );
+      }
+    } on Object catch (error) {
+      Log.scoped('mobile.transfer.janitor').debug(
+        () => 'startup transfer sweep skipped: $error',
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     // Watched here, at the root, for two reasons. A Riverpod provider nobody
     // watches is never created, so a listener declared and left unwatched is
     // simply dead code that looks alive. And this one has to outlive any single

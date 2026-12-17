@@ -176,6 +176,30 @@ class _TrayHostState extends ConsumerState<_TrayHost> with WindowListener {
     );
 
     unawaited(_tray.initialise(connectedCount: 0));
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      unawaited(_runStartupJanitor());
+    });
+  }
+
+  Future<void> _runStartupJanitor() async {
+    try {
+      final report = await ref.read(startupTransferSweepProvider)();
+      if (!report.isEmpty) {
+        Log.scoped('desktop.transfer.janitor').info(
+          'swept stale transfer storage',
+          fields: <String, Object?>{
+            'removedDirectories': report.removedDirectories,
+            'removedFiles': report.removedFiles,
+            'reclaimedBytes': report.reclaimedBytes,
+          },
+        );
+      }
+    } on Object catch (error) {
+      Log.scoped('desktop.transfer.janitor').debug(
+        () => 'startup transfer sweep skipped: $error',
+      );
+    }
   }
 
   @override
