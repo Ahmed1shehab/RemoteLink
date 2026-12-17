@@ -537,7 +537,8 @@ enum PermissionTier {
         0x00 || 0x01 || 0x09 => true,
         0x02 || 0x03 || 0x0B => canSendInput,
         0x04 => canSyncClipboard,
-        0x05 || 0x0A => wireValue >= readOnly.wireValue,
+        0x05 => wireValue >= readOnly.wireValue,
+        0x0A => canSendInput,
         // Split rather than gated as a whole subsystem: `screenTopology` is the
         // desk's monitor geometry, which is what lets a phone aim its touchpad
         // at the right display, and it reveals nothing of what is on those
@@ -560,7 +561,8 @@ enum PermissionTier {
             // A downgrade must still clear the old catalog and acknowledge a
             // denied run. The desktop independently filters the catalog.
             MessageType.commandCatalog || MessageType.commandResult => true,
-            _ => true,
+            MessageType.systemStatus => true,
+            _ => false,
           },
         0x0C => switch (type) {
             MessageType.phoneControlStart ||
@@ -572,7 +574,7 @@ enum PermissionTier {
             MessageType.phoneControlNavigation ||
             MessageType.phoneControlTextInput =>
               canSendInput,
-            _ => true,
+            _ => false,
           },
         _ => false,
       };
