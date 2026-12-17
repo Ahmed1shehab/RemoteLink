@@ -51,6 +51,23 @@ ClipboardHistoryEntry? _record(
       isConcealed: isConcealed,
     );
 
+ClipboardHistoryEntry? _recordImage(
+  ClipboardHistory history,
+  String seed,
+  int bytes,
+) =>
+    history.record(
+      kind: ClipboardHistoryKind.image,
+      data: Uint8List(bytes),
+      contentHash: _hash(seed),
+      isConcealed: false,
+    );
+
+int _totalBytes(ClipboardHistory history) =>
+    history.entries.fold(0, (total, entry) => total + entry.byteLength);
+
+const int _eightMiB = 8 * 1024 * 1024;
+
 void main() {
   group('ClipboardHistory', () {
     test('concealed content is never recorded', () async {
@@ -152,6 +169,57 @@ void main() {
       _record(history, 'after the pins');
       expect(history.entries, hasLength(kClipboardHistoryCapacity));
       expect(history.entries.first.text, equals('after the pins'));
+
+      await history.dispose();
+    });
+
+    test('the byte cap holds when adding three 8 MiB images', () async {
+      final clock = FakeClock();
+      final history = ClipboardHistory(clock: clock);
+
+      final first = _recordImage(history, 'first', _eightMiB)!;
+      clock.advance(const Duration(seconds: 1));
+      final second = _recordImage(history, 'second', _eightMiB)!;
+      clock.advance(const Duration(seconds: 1));
+      final third = _recordImage(history, 'third', _eightMiB)!;
+
+      expect(
+          _totalBytes(history), lessThanOrEqualTo(kClipboardHistoryMaxBytes));
+      // Twenty-four MiB went in; the oldest unpinned image made room.
+      expect(history.entries, hasLength(2));
+      expect(
+        history.entries.map((entry) => entry.id),
+        equals(<String>[third.id, second.id]),
+      );
+      expect(
+        history.entries.map((entry) => entry.id),
+        isNot(contains(first.id)),
+      );
+
+      await history.dispose();
+    });
+
+    test('pinned images are never evicted by the byte cap', () async {
+      final clock = FakeClock();
+      final history = ClipboardHistory(clock: clock);
+
+      final keeper = _recordImage(history, 'keeper', _eightMiB)!;
+      expect(history.setPinned(keeper.id, pinned: true), isTrue);
+      clock.advance(const Duration(seconds: 1));
+      _recordImage(history, 'second', _eightMiB);
+      clock.advance(const Duration(seconds: 1));
+      final third = _recordImage(history, 'third', _eightMiB)!;
+
+      expect(
+          _totalBytes(history), lessThanOrEqualTo(kClipboardHistoryMaxBytes));
+      expect(
+        history.entries.map((entry) => entry.id),
+        equals(<String>[third.id, keeper.id]),
+      );
+      expect(
+        history.entries.singleWhere((entry) => entry.id == keeper.id).pinned,
+        isTrue,
+      );
 
       await history.dispose();
     });
