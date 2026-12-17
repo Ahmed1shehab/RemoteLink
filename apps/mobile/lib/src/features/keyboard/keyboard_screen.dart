@@ -15,6 +15,7 @@ import '../../app/haptics.dart';
 import '../../app/l10n.dart';
 import '../../app/providers.dart';
 import '../../app/theme.dart';
+import '../../app/tokens.dart';
 import 'hardware_keyboard_view.dart';
 
 /// Length of the sentinel buffer the capture field is reset to.
@@ -357,13 +358,13 @@ class _TypedEcho extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: AppRadii.controlBorder,
       child: Container(
         constraints: const BoxConstraints(minHeight: 96, maxHeight: 160),
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
           color: scheme.surfaceContainerHighest,
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: AppRadii.controlBorder,
           border: Border.all(color: scheme.outlineVariant),
         ),
         child: Column(
@@ -392,7 +393,7 @@ class _TypedEcho extends StatelessWidget {
                     // navigating by control.
                     child: InkWell(
                       onTap: onClear,
-                      borderRadius: BorderRadius.circular(4),
+                      borderRadius: AppRadii.controlBorder,
                       child: Padding(
                         padding: const EdgeInsets.symmetric(
                           horizontal: 6,

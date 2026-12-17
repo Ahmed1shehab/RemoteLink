@@ -34,8 +34,8 @@ enum Theme {
     /// `primary` — the accent, and the colour the touch glow is drawn in.
     static let primary = Color(hex: 0xB6C8E6)
 
-    /// Dynamic touch dot swelling — #007ACC blue matching the phone.
-    static let dotGlow = Color(hex: 0x007ACC)
+    /// Dynamic touch dot swelling — uses the single accent matching the phone.
+    static let dotGlow = primary
 
     /// `outlineVariant` — hairlines.
     static let outlineVariant = Color(hex: 0x39435A)
@@ -46,7 +46,7 @@ enum Theme {
     static let live = Color(hex: 0x3DD68C)
 
     /// Amber for the states between connected and not.
-    static let pending = Color(hex: 0x9FC2E8)
+    static let pending = Color(hex: 0xFFB74D)
 
     /// `error`.
     static let error = Color(hex: 0xF2B8B5)

@@ -4,6 +4,7 @@ import 'package:rl_protocol/rl_protocol.dart' as proto;
 
 import '../../app/l10n.dart';
 import '../../app/theme.dart';
+import '../../app/tokens.dart';
 
 /// What a key does when pressed.
 enum KeyCapKind {
@@ -484,7 +485,7 @@ class _Key extends StatelessWidget {
             : active
                 ? scheme.primary
                 : scheme.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(6),
+        borderRadius: AppRadii.controlBorder,
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: enabled ? onPressed : null,

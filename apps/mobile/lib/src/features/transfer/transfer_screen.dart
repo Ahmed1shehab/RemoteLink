@@ -10,6 +10,7 @@ import '../../app/app_icons.dart';
 import '../../app/l10n.dart';
 import '../../app/modern_ui.dart';
 import '../../app/theme.dart';
+import '../../app/tokens.dart';
 import '../host/host_providers.dart';
 import 'file_name_text.dart';
 import 'file_picker.dart';
@@ -322,7 +323,7 @@ class _SendHeader extends StatelessWidget {
           height: 44,
           decoration: BoxDecoration(
             color: scheme.primary.withValues(alpha: 0.10),
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: AppRadii.controlBorder,
           ),
           child: AppIcon(AppIcons.materialNearMe, color: scheme.primary),
         ),
@@ -363,7 +364,7 @@ class _NothingToSendTo extends StatelessWidget {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: scheme.surfaceContainerHighest.withValues(alpha: 0.45),
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: AppRadii.controlBorder,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -529,7 +530,7 @@ class _PickedList extends StatelessWidget {
             padding: const EdgeInsetsDirectional.fromSTEB(10, 8, 4, 8),
             decoration: BoxDecoration(
               color: scheme.surfaceContainerHighest.withValues(alpha: 0.55),
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: AppRadii.controlBorder,
             ),
             child: Row(
               children: <Widget>[
@@ -595,7 +596,7 @@ class _SendProblem extends StatelessWidget {
       padding: const EdgeInsetsDirectional.fromSTEB(12, 10, 4, 10),
       decoration: BoxDecoration(
         color: scheme.errorContainer.withValues(alpha: 0.5),
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: AppRadii.controlBorder,
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -694,7 +695,7 @@ class _PickedThumbnail extends StatelessWidget {
       height: 40,
       decoration: BoxDecoration(
         color: scheme.surface,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: AppRadii.controlBorder,
       ),
       child: ImageThumbnail(
         file: file.file,
@@ -716,7 +717,7 @@ class _PickedThumbnail extends StatelessWidget {
       button: true,
       label: context.l10n.previewFile(file.displayName),
       child: InkWell(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: AppRadii.controlBorder,
         onTap: () => unawaited(
           ImagePreviewPage.show(
             context,
@@ -761,7 +762,7 @@ class _TransferCard extends StatelessWidget {
                 height: 42,
                 decoration: BoxDecoration(
                   color: scheme.primary.withValues(alpha: 0.10),
-                  borderRadius: BorderRadius.circular(13),
+                  borderRadius: AppRadii.controlBorder,
                 ),
                 child: AppIcon(
                   isIncoming
@@ -812,7 +813,7 @@ class _TransferCard extends StatelessWidget {
             LinearProgressIndicator(
               value: f.progress,
               backgroundColor: scheme.surfaceContainerHighest,
-              borderRadius: BorderRadius.circular(20),
+              borderRadius: AppRadii.capsuleBorder,
             ),
             const SizedBox(height: 8),
           ],
@@ -953,7 +954,7 @@ class _TransferFileRow extends StatelessWidget {
           ? context.l10n.openFile(file.fileName)
           : context.l10n.shareFile(file.fileName),
       child: InkWell(
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: AppRadii.controlBorder,
         onTap: () => unawaited(_open(context)),
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 4),
@@ -1044,7 +1045,7 @@ class _StatusChip extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
       decoration: BoxDecoration(
         color: background,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: AppRadii.controlBorder,
       ),
       child: Text(
         label,

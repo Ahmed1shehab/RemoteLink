@@ -10,6 +10,7 @@ import 'package:rl_transport/rl_transport.dart';
 import '../../app/app_icons.dart';
 import '../../app/l10n.dart';
 import '../../app/providers.dart';
+import '../../app/tokens.dart';
 import '../input/pointer_controller.dart';
 import 'remote_cursor.dart';
 import 'screen_frame_sink.dart';
@@ -251,7 +252,7 @@ class _ScreenViewerScreenState extends ConsumerState<ScreenViewerScreen> {
                   child: DecoratedBox(
                     decoration: BoxDecoration(
                       color: Colors.black.withValues(alpha: 0.45),
-                      borderRadius: BorderRadius.circular(24),
+                      borderRadius: AppRadii.capsuleBorder,
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,

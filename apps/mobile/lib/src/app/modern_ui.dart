@@ -3,9 +3,9 @@ import 'dart:ui';
 
 import 'package:flutter/material.dart';
 import 'app_icons.dart';
-
 import 'motion.dart';
 import 'theme.dart';
+import 'tokens.dart';
 
 /// A destination in the connected experience's floating glass tab bar.
 @immutable
@@ -53,7 +53,7 @@ class LiquidNavigationBar extends StatelessWidget {
       72 * textScaleFactorOf(context).clamp(1.0, 1.5);
 
   /// How far the bar floats above the bottom edge when the phone asks for less.
-  static const double _floatInset = 10;
+  static const double _floatInset = AppSpacing.s12;
 
   @override
   Widget build(BuildContext context) {
@@ -66,16 +66,21 @@ class LiquidNavigationBar extends StatelessWidget {
     final height = _barHeight(context);
 
     return SafeArea(
-      minimum: const EdgeInsets.fromLTRB(12, 0, 12, _floatInset),
+      minimum: const EdgeInsets.fromLTRB(
+        AppSpacing.s12,
+        0,
+        AppSpacing.s12,
+        _floatInset,
+      ),
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(28),
+        borderRadius: AppRadii.capsuleBorder,
         child: BackdropFilter(
           filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
           child: DecoratedBox(
             decoration: BoxDecoration(
               color: (dark ? scheme.surfaceContainer : Colors.white)
                   .withValues(alpha: dark ? 0.78 : 0.72),
-              borderRadius: BorderRadius.circular(28),
+              borderRadius: AppRadii.capsuleBorder,
               border: Border.all(
                 color: (dark ? Colors.white : Colors.white)
                     .withValues(alpha: dark ? 0.12 : 0.82),
@@ -84,17 +89,17 @@ class LiquidNavigationBar extends StatelessWidget {
                 BoxShadow(
                   color: Colors.black.withValues(alpha: dark ? 0.32 : 0.10),
                   blurRadius: 30,
-                  offset: const Offset(0, 12),
+                  offset: const Offset(0, AppSpacing.s12),
                 ),
               ],
             ),
             child: SizedBox(
               height: height,
               child: Padding(
-                // Keeps the outer destinations clear of the 28-radius corners.
+                // Keeps the outer destinations clear of the capsule corners.
                 // Without it the first and last cells reach the rounded edge
                 // and the [ClipRRect] takes a bite out of their highlight.
-                padding: const EdgeInsets.symmetric(horizontal: 6),
+                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s8),
                 child: Row(
                   // Stretch so the tap target is the full height of the bar,
                   // not just the height of the icon and label stacked.
@@ -132,7 +137,12 @@ void showBottomUndoSnackBar(
   messenger.showSnackBar(
     SnackBar(
       behavior: SnackBarBehavior.floating,
-      margin: const EdgeInsets.fromLTRB(16, 0, 16, 4),
+      margin: const EdgeInsets.fromLTRB(
+        AppSpacing.s16,
+        0,
+        AppSpacing.s16,
+        AppSpacing.s4,
+      ),
       backgroundColor: scheme.inverseSurface,
       content: Text(
         message,
@@ -172,7 +182,7 @@ class _LiquidDestination extends StatelessWidget {
         message: destination.label,
         child: InkWell(
           onTap: onTap,
-          borderRadius: BorderRadius.circular(22),
+          borderRadius: AppRadii.capsuleBorder,
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: <Widget>[
@@ -190,7 +200,7 @@ class _LiquidDestination extends StatelessWidget {
                   color: selected
                       ? scheme.primary.withValues(alpha: 0.13)
                       : Colors.transparent,
-                  borderRadius: BorderRadius.circular(15),
+                  borderRadius: AppRadii.capsuleBorder,
                 ),
                 child: AnimatedSwitcher(
                   duration: duration,
@@ -202,7 +212,7 @@ class _LiquidDestination extends StatelessWidget {
                   ),
                 ),
               ),
-              const SizedBox(height: 4),
+              const SizedBox(height: AppSpacing.s4),
               // Scaled down to fit rather than faded off the end. Five tabs on
               // a 360dp screen leave about 55dp a label, which is narrower
               // than 'Touchpad' and 'Clipboard' render at even before the user
@@ -237,7 +247,7 @@ class _LiquidDestination extends StatelessWidget {
 class AppSectionCard extends StatelessWidget {
   const AppSectionCard({
     required this.child,
-    this.padding = const EdgeInsets.all(18),
+    this.padding = const EdgeInsets.all(AppSpacing.s16),
     this.color,
     this.margin,
     super.key,
@@ -252,7 +262,7 @@ class AppSectionCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final shape = RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(24),
+      borderRadius: AppRadii.cardBorder,
       side: BorderSide(
         color: scheme.outlineVariant.withValues(alpha: 0.55),
       ),
@@ -294,7 +304,7 @@ class AppSectionTitle extends StatelessWidget {
               children: <Widget>[
                 Text(title, style: Theme.of(context).textTheme.titleLarge),
                 if (subtitle != null) ...<Widget>[
-                  const SizedBox(height: 3),
+                  const SizedBox(height: AppSpacing.s4),
                   Text(
                     subtitle!,
                     style: Theme.of(context).textTheme.bodySmall,
@@ -325,7 +335,7 @@ class AppEmptyState extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     return AppSectionCard(
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 18),
+        padding: const EdgeInsets.symmetric(vertical: AppSpacing.s16),
         child: Column(
           children: <Widget>[
             Container(
@@ -337,9 +347,9 @@ class AppEmptyState extends StatelessWidget {
               ),
               child: AppIcon(icon, color: scheme.primary),
             ),
-            const SizedBox(height: 14),
+            const SizedBox(height: AppSpacing.s12),
             Text(title, style: Theme.of(context).textTheme.titleSmall),
-            const SizedBox(height: 5),
+            const SizedBox(height: AppSpacing.s4),
             Text(
               message,
               textAlign: TextAlign.center,

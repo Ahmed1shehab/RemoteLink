@@ -51,7 +51,7 @@ struct DotField: View {
 /// Dynamic touch-reactive swelling dots around the active swipe point on the watch.
 ///
 /// Mimics the mobile app's touch feedback: dots swell smoothly up to peak radius
-/// in #007ACC blue with organic smoothstep falloff, fading out on release.
+/// in the single accent colour with organic smoothstep falloff, fading out on release.
 /// Only iterates over dots within the proximity bounding box for 60fps responsiveness.
 struct DynamicTouchDotField: View {
     let touchLocation: CGPoint?

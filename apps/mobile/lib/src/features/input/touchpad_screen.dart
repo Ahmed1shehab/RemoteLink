@@ -16,6 +16,7 @@ import '../../app/l10n.dart';
 import '../../app/motion.dart';
 import '../../app/providers.dart';
 import '../../app/theme.dart';
+import '../../app/tokens.dart';
 import '../settings/settings_screen.dart';
 import 'pointer_controller.dart';
 import 'sensitivity_tutorial_dialog.dart';
@@ -726,7 +727,7 @@ class _TouchpadSurface extends StatelessWidget {
                   scheme.surfaceContainerLowest,
                 ],
         ),
-        borderRadius: BorderRadius.circular(28),
+        borderRadius: AppRadii.cardBorder,
       ),
       child: Stack(
         fit: StackFit.expand,
@@ -759,7 +760,7 @@ class _TouchpadSurface extends StatelessWidget {
                 willChange: true,
                 painter: _DynamicDotGlowPainter(
                   controller: glowController,
-                  dotColor: const Color(0xFF007ACC),
+                  dotColor: scheme.primary,
                 ),
               ),
             ),
@@ -868,9 +869,9 @@ class _SensitivityHintBanner extends StatelessWidget {
         decoration: BoxDecoration(
           color: (dark ? colorScheme.surfaceContainerHigh : Colors.white)
               .withValues(alpha: dark ? 0.92 : 0.96),
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: AppRadii.controlBorder,
           border: Border.all(
-            color: const Color(0xFF007ACC).withValues(alpha: 0.5),
+            color: colorScheme.primary.withValues(alpha: 0.5),
             width: 1.2,
           ),
           boxShadow: <BoxShadow>[
@@ -886,12 +887,12 @@ class _SensitivityHintBanner extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(6),
               decoration: BoxDecoration(
-                color: const Color(0xFF007ACC).withValues(alpha: 0.15),
+                color: colorScheme.primary.withValues(alpha: 0.15),
                 shape: BoxShape.circle,
               ),
-              child: const Icon(
+              child: Icon(
                 Icons.speed_rounded,
-                color: Color(0xFF007ACC),
+                color: colorScheme.primary,
                 size: 18,
               ),
             ),
@@ -926,7 +927,7 @@ class _SensitivityHintBanner extends StatelessWidget {
               style: TextButton.styleFrom(
                 visualDensity: VisualDensity.compact,
                 padding: const EdgeInsets.symmetric(horizontal: 8),
-                foregroundColor: const Color(0xFF007ACC),
+                foregroundColor: colorScheme.primary,
               ),
               onPressed: onOpenSettings,
               child: Text(context.l10n.adjust),
@@ -1352,7 +1353,7 @@ class _CursorPad extends StatelessWidget {
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: scheme.surfaceContainerLow,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: AppRadii.cardBorder,
         border: Border.all(color: scheme.outlineVariant),
       ),
       child: Column(
@@ -1603,8 +1604,8 @@ class _PadButton extends StatelessWidget {
   Widget build(BuildContext context) => FilledButton.tonal(
         onPressed: onPressed,
         style: FilledButton.styleFrom(
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
+          shape: const RoundedRectangleBorder(
+            borderRadius: AppRadii.controlBorder,
           ),
           // The default horizontal padding is most of the width of the
           // narrowest button here, which leaves the label less room than the
