@@ -11,6 +11,7 @@ import '../../app/l10n.dart';
 import '../../app/modern_ui.dart';
 import '../../app/motion.dart';
 import '../../app/providers.dart';
+import '../../app/tokens.dart';
 import '../premium/premium_providers.dart';
 
 /// The computer's current playback state, pushed from the desktop.
@@ -154,7 +155,7 @@ class _MediaScreenState extends ConsumerState<MediaScreen> {
                     height: 42,
                     decoration: BoxDecoration(
                       color: scheme.primary.withValues(alpha: 0.10),
-                      borderRadius: BorderRadius.circular(13),
+                      borderRadius: AppRadii.controlBorder,
                     ),
                     child: IconButton(
                       tooltip: (state?.isMuted ?? false)
@@ -237,7 +238,7 @@ class _MediaScreenState extends ConsumerState<MediaScreen> {
                       height: 42,
                       decoration: BoxDecoration(
                         color: scheme.tertiary.withValues(alpha: 0.11),
-                        borderRadius: BorderRadius.circular(13),
+                        borderRadius: AppRadii.controlBorder,
                       ),
                       child: Icon(
                         Icons.brightness_6_rounded,
@@ -336,7 +337,7 @@ class _NowPlaying extends StatelessWidget {
                 scheme.tertiary.withValues(alpha: 0.78),
               ],
             ),
-            borderRadius: BorderRadius.circular(36),
+            borderRadius: AppRadii.cardBorder,
             boxShadow: <BoxShadow>[
               BoxShadow(
                 color: scheme.primary.withValues(alpha: 0.22),
@@ -377,7 +378,7 @@ class _NowPlaying extends StatelessWidget {
                         const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
                     decoration: BoxDecoration(
                       color: Colors.black.withValues(alpha: 0.18),
-                      borderRadius: BorderRadius.circular(14),
+                      borderRadius: AppRadii.controlBorder,
                     ),
                     child: Text(
                       state!.sourceApplication!,

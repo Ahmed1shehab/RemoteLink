@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app/app_icons.dart';
 import '../../app/l10n.dart';
 import '../../app/modern_ui.dart';
+import '../../app/tokens.dart';
 import 'billing_gateway.dart';
 import 'premium_constants.dart';
 import 'premium_providers.dart';
@@ -199,8 +200,8 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
                     : _purchase,
                 style: FilledButton.styleFrom(
                   minimumSize: const Size.fromHeight(54),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(18),
+                  shape: const RoundedRectangleBorder(
+                    borderRadius: AppRadii.controlBorder,
                   ),
                 ),
                 child: _isPurchasing
@@ -371,7 +372,7 @@ class _PaywallScreenState extends ConsumerState<PaywallScreen> {
             margin: const EdgeInsets.only(bottom: 16),
             decoration: BoxDecoration(
               color: scheme.errorContainer,
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: AppRadii.controlBorder,
             ),
             child: Row(
               children: <Widget>[
@@ -490,12 +491,12 @@ class _PlanCard extends StatelessWidget {
 
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(20),
+      borderRadius: AppRadii.cardBorder,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 200),
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: AppRadii.cardBorder,
           color: isSelected
               ? scheme.primary.withValues(alpha: 0.08)
               : scheme.surfaceContainerLow,
@@ -538,7 +539,7 @@ class _PlanCard extends StatelessWidget {
                           ),
                           decoration: BoxDecoration(
                             color: scheme.primary,
-                            borderRadius: BorderRadius.circular(12),
+                            borderRadius: AppRadii.controlBorder,
                           ),
                           child: Text(
                             context.l10n.bestValueBadge,

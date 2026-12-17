@@ -11,6 +11,7 @@ import '../../app/l10n.dart';
 import '../../app/modern_ui.dart';
 import '../../app/motion.dart';
 import '../../app/providers.dart';
+import '../../app/tokens.dart';
 import '../actions/actions_screen.dart';
 import '../clipboard/clipboard_controller.dart';
 import '../clipboard/clipboard_history_controller.dart';
@@ -354,7 +355,7 @@ class ClipboardView extends ConsumerWidget {
                 height: 44,
                 decoration: BoxDecoration(
                   color: scheme.primary.withValues(alpha: 0.10),
-                  borderRadius: BorderRadius.circular(14),
+                  borderRadius: AppRadii.controlBorder,
                 ),
                 child: AppIcon(AppIcons.files, color: scheme.primary),
               ),
@@ -421,7 +422,7 @@ class ClipboardView extends ConsumerWidget {
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
                   color: scheme.surfaceContainerHighest.withValues(alpha: 0.55),
-                  borderRadius: BorderRadius.circular(16),
+                  borderRadius: AppRadii.controlBorder,
                 ),
                 child: Text(
                   clipboard.text ?? context.l10n.clipboardPlaceholder,
@@ -530,7 +531,7 @@ class _HistoryTile extends StatelessWidget {
           height: 40,
           decoration: BoxDecoration(
             color: scheme.primary.withValues(alpha: 0.09),
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: AppRadii.controlBorder,
           ),
           child: Transform.scale(
             scale: entry.kind == ClipboardHistoryKind.text ? 0.6 : 1,
@@ -625,13 +626,13 @@ class _UnlockHistoryCard extends StatelessWidget {
       margin: const EdgeInsets.only(top: 8, bottom: 8),
       padding: EdgeInsets.zero,
       child: ListTile(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        shape: const RoundedRectangleBorder(borderRadius: AppRadii.cardBorder),
         leading: Container(
           width: 40,
           height: 40,
           decoration: BoxDecoration(
             color: scheme.primary.withValues(alpha: 0.12),
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: AppRadii.controlBorder,
           ),
           child: Icon(
             Icons.lock_outline_rounded,

@@ -13,6 +13,7 @@ import '../../app/app_icons.dart';
 import '../../app/brand.dart';
 import '../../app/l10n.dart';
 import '../../app/providers.dart';
+import '../../app/tokens.dart';
 import '../clipboard/clipboard_history_controller.dart';
 import '../devices/bonjour_discovery.dart';
 import '../devices/link_service.dart';
@@ -81,13 +82,13 @@ class _PremiumSection extends ConsumerWidget {
 
     return Card(
       child: ListTile(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        shape: const RoundedRectangleBorder(borderRadius: AppRadii.cardBorder),
         leading: Container(
           width: 40,
           height: 40,
           decoration: BoxDecoration(
             color: colorScheme.primary.withValues(alpha: 0.12),
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: AppRadii.controlBorder,
           ),
           child: Icon(
             isPremium ? Icons.verified_rounded : Icons.star_rounded,
@@ -113,7 +114,7 @@ class _PremiumSection extends ConsumerWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                 decoration: BoxDecoration(
                   color: colorScheme.primary,
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: AppRadii.capsuleBorder,
                 ),
                 child: Text(
                   context.l10n.premiumBadge,
@@ -938,7 +939,7 @@ class _RequestPermissionDialogState
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
                 color: colorScheme.surfaceContainerHighest,
-                borderRadius: BorderRadius.circular(8),
+                borderRadius: AppRadii.controlBorder,
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -993,7 +994,7 @@ class _RequestPermissionDialogState
               decoration: BoxDecoration(
                 color: colorScheme.primaryContainer.withAlpha(50),
                 border: Border.all(color: colorScheme.primary.withAlpha(80)),
-                borderRadius: BorderRadius.circular(8),
+                borderRadius: AppRadii.controlBorder,
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -1215,7 +1216,7 @@ class _ClipboardSection extends ConsumerWidget {
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
                 color: colorScheme.surfaceContainerHighest,
-                borderRadius: BorderRadius.circular(10),
+                borderRadius: AppRadii.controlBorder,
               ),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,

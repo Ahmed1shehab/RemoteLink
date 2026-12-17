@@ -12,6 +12,7 @@ import '../../app/app_icons.dart';
 import '../../app/brand.dart';
 import '../../app/l10n.dart';
 import '../../app/providers.dart';
+import '../../app/tokens.dart';
 import '../control/control_screen.dart';
 import '../host/host_providers.dart';
 import '../host/phone_host_service.dart';
@@ -702,7 +703,7 @@ class _DeviceTile extends StatelessWidget {
           decoration: BoxDecoration(
             color: (entry.isLive ? scheme.primary : scheme.onSurfaceVariant)
                 .withValues(alpha: isConnected ? 0.18 : 0.10),
-            borderRadius: BorderRadius.circular(15),
+            borderRadius: AppRadii.controlBorder,
           ),
           child: AppIcon(
             switch (entry.platform) {
@@ -785,7 +786,7 @@ class _DeviceTile extends StatelessWidget {
                         child: AppIcon(AppIcons.qrCode, size: 18),
                       ),
         onTap: onTap,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        shape: const RoundedRectangleBorder(borderRadius: AppRadii.cardBorder),
       ),
     );
   }

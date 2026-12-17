@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app/app_icons.dart';
 import '../../app/l10n.dart';
 import '../../app/providers.dart';
+import '../../app/tokens.dart';
 import '../settings/settings_screen.dart';
 
 /// A modal tutorial dialog that explains how to configure pointer sensitivity
@@ -31,7 +32,7 @@ class SensitivityTutorialDialog extends ConsumerWidget {
     final pointerSettings = ref.watch(pointerSettingsProvider);
 
     return AlertDialog(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+      shape: const RoundedRectangleBorder(borderRadius: AppRadii.cardBorder),
       titlePadding: const EdgeInsetsDirectional.fromSTEB(24, 24, 24, 12),
       contentPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
       actionsPadding: const EdgeInsetsDirectional.fromSTEB(16, 12, 16, 16),
@@ -41,15 +42,15 @@ class SensitivityTutorialDialog extends ConsumerWidget {
             width: 44,
             height: 44,
             decoration: BoxDecoration(
-              color: const Color(0xFF007ACC).withValues(alpha: 0.18),
-              borderRadius: BorderRadius.circular(12),
+              color: colorScheme.primary.withValues(alpha: 0.18),
+              borderRadius: AppRadii.controlBorder,
               border: Border.all(
-                color: const Color(0xFF007ACC).withValues(alpha: 0.45),
+                color: colorScheme.primary.withValues(alpha: 0.45),
               ),
             ),
-            child: const AppIcon(
+            child: AppIcon(
               AppIcons.settings,
-              color: Color(0xFF007ACC),
+              color: colorScheme.primary,
               size: 26,
             ),
           ),
@@ -110,15 +111,15 @@ class SensitivityTutorialDialog extends ConsumerWidget {
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
               decoration: BoxDecoration(
                 color: colorScheme.surfaceContainerLow,
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: AppRadii.controlBorder,
                 border: Border.all(color: colorScheme.outlineVariant),
               ),
               child: Row(
                 children: <Widget>[
-                  const AppIcon(
+                  AppIcon(
                     AppIcons.settings,
                     size: 18,
-                    color: Color(0xFF007ACC),
+                    color: colorScheme.primary,
                   ),
                   const SizedBox(width: 10),
                   Text(
@@ -131,7 +132,7 @@ class SensitivityTutorialDialog extends ConsumerWidget {
                     '${pointerSettings.sensitivity.toStringAsFixed(1)}x',
                     style: theme.textTheme.bodySmall?.copyWith(
                       fontWeight: FontWeight.bold,
-                      color: const Color(0xFF007ACC),
+                      color: colorScheme.primary,
                     ),
                   ),
                 ],
@@ -148,10 +149,6 @@ class SensitivityTutorialDialog extends ConsumerWidget {
         FilledButton.icon(
           icon: const AppIcon(AppIcons.settings, size: 18),
           label: Text(context.l10n.openSettingsButton),
-          style: FilledButton.styleFrom(
-            backgroundColor: const Color(0xFF007ACC),
-            foregroundColor: Colors.white,
-          ),
           onPressed: () {
             Navigator.of(context).pop();
             Navigator.of(context).push(
@@ -190,7 +187,7 @@ class _TutorialStep extends StatelessWidget {
           child: AppIcon(
             icon,
             size: 20,
-            color: const Color(0xFF007ACC),
+            color: colorScheme.primary,
           ),
         ),
         const SizedBox(width: 12),
