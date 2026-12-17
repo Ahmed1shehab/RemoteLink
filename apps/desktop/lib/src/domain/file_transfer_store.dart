@@ -203,6 +203,34 @@ final class _DiskManifest {
     return queued;
   }
 
+  /// Persists remaining entries or deletes the transfer folder when empty.
+  Future<void> persistOrRemove() {
+    final queued = _writeChain.then((_) => _persistOrRemoveNow());
+    _writeChain = queued.then((_) {}, onError: (Object _) {});
+    return queued;
+  }
+
+  Future<void> _persistOrRemoveNow() async {
+    if (entries.isEmpty) {
+      final directory = file.parent;
+      try {
+        final type = await FileSystemEntity.type(
+          directory.path,
+          followLinks: false,
+        );
+        if (type == FileSystemEntityType.directory) {
+          await directory.delete(recursive: true);
+        }
+      } on Object catch (error) {
+        _log.debug(
+          () => 'could not delete empty partial transfer directory: $error',
+        );
+      }
+      return;
+    }
+    await _persistNow();
+  }
+
   Future<void> _persistNow() async {
     final encoded = jsonEncode(<String, Object?>{
       'version': 1,
@@ -312,7 +340,7 @@ final class _DiskIncomingFile implements IncomingFile {
     await _verifyRegularFileInside(destination, _canonicalRoot);
     _onCommitted(_manifest.transferId, offer.fileId, destination.path);
     _manifest.entries.remove(offer.fileId);
-    await _manifest.persist();
+    await _manifest.persistOrRemove();
   }
 
   @override
@@ -328,7 +356,7 @@ final class _DiskIncomingFile implements IncomingFile {
           'partial is not a regular file', _entry.partial.path);
     }
     _manifest.entries.remove(offer.fileId);
-    await _manifest.persist();
+    await _manifest.persistOrRemove();
     _manifest.onBytesStored(unreceived);
   }
 }

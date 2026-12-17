@@ -1382,6 +1382,12 @@ final transferFilePickerProvider = Provider<TransferFilePicker>(
   (ref) => SystemTransferFilePicker(),
 );
 
+/// Staging root for incoming transfers on mobile (`<cache>/incoming`).
+final mobileTransferDirectoryProvider = FutureProvider<Directory>((ref) async {
+  final base = await getApplicationCacheDirectory();
+  return Directory('${base.path}/incoming');
+});
+
 /// Provider for the download directory store on mobile.
 /// Where incoming files are assembled before they leave the app.
 ///
@@ -1401,7 +1407,60 @@ final transferFilePickerProvider = Provider<TransferFilePicker>(
 final mobileTransferStoreProvider = FutureProvider<IncomingTransferStore>((
   ref,
 ) async {
-  final base = await getApplicationCacheDirectory();
-  final destination = Directory('${base.path}/incoming');
+  final destination = await ref.watch(mobileTransferDirectoryProvider.future);
   return MobileTransferStore(destination);
+});
+
+/// Directory where iOS pickers (`image_picker`, `file_selector`) leave
+/// temporary copies (`NSTemporaryDirectory()`).
+///
+/// Null outside iOS, where those iOS picker copies do not exist.
+final pickerTempDirectoryProvider = Provider<Directory?>((ref) {
+  if (!Platform.isIOS) return null;
+  return Directory.systemTemp;
+});
+
+/// Startup transfer storage sweep function, injectable for tests.
+typedef StartupTransferSweep = Future<TransferJanitorReport> Function();
+
+/// Sweeps stale partial transfers and (on iOS) picker temp copies on launch.
+///
+/// Runs once after the first frame via `RemoteLinkApp` so startup is never
+/// blocked. Each pass is isolated so a failure in one does not skip the other.
+final startupTransferSweepProvider = Provider<StartupTransferSweep>((ref) {
+  final clock = ref.watch(clockProvider);
+  final pickerTemp = ref.watch(pickerTempDirectoryProvider);
+  return () async {
+    final now = clock.now();
+    var report = TransferJanitorReport.empty;
+    try {
+      final transferRoot =
+          await ref.read(mobileTransferDirectoryProvider.future);
+      report = report +
+          await TransferJanitor.sweep(
+            transferRoot,
+            TransferJanitor.defaultMaxAge,
+            now,
+          );
+    } on Object catch (error) {
+      Log.scoped('mobile.transfer.janitor').debug(
+        () => 'transfer storage sweep skipped: $error',
+      );
+    }
+    if (pickerTemp != null) {
+      try {
+        report = report +
+            await TransferJanitor.sweepPickerTemp(
+              pickerTemp,
+              TransferJanitor.defaultPickerTempMaxAge,
+              now,
+            );
+      } on Object catch (error) {
+        Log.scoped('mobile.transfer.janitor').debug(
+          () => 'picker temp sweep skipped: $error',
+        );
+      }
+    }
+    return report;
+  };
 });

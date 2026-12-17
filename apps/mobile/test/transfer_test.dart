@@ -443,6 +443,53 @@ void main() {
         isFalse,
         reason: 'the keep is for files that were delivered, not attempted',
       );
+      final partialRoot = Directory('${tempDir.path}/.remotelink-partials');
+      expect(
+        partialRoot.listSync(),
+        isEmpty,
+        reason: 'failed commit still removes the empty transfer folder',
+      );
+    });
+
+    test('committing the last file removes the partial transfer folder',
+        () async {
+      final offer = FileOffer(
+        transferId: 't-multi-commit',
+        files: <OfferedFile>[
+          OfferedFile(
+            fileId: 'f-1',
+            fileName: 'one.bin',
+            size: 4,
+            fileType: 'application/octet-stream',
+          ),
+          OfferedFile(
+            fileId: 'f-2',
+            fileName: 'two.bin',
+            size: 4,
+            fileType: 'application/octet-stream',
+          ),
+        ],
+      );
+
+      final prepared = await store.prepare(offer, namespace: 'session-multi');
+      final partialRoot = Directory('${tempDir.path}/.remotelink-partials');
+      expect(partialRoot.listSync(), hasLength(1));
+
+      await prepared['f-1']!.write(0, Uint8List.fromList(<int>[1, 2, 3, 4]));
+      await prepared['f-1']!.commit();
+      expect(
+        partialRoot.listSync(),
+        hasLength(1),
+        reason: 'folder stays while f-2 is still pending',
+      );
+
+      await prepared['f-2']!.write(0, Uint8List.fromList(<int>[5, 6, 7, 8]));
+      await prepared['f-2']!.commit();
+      expect(
+        partialRoot.listSync(),
+        isEmpty,
+        reason: 'committing the final file removes the transfer folder',
+      );
     });
 
     test('a photo goes to the library and a document to the share sheet',
