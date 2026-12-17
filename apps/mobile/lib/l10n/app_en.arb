@@ -1013,7 +1013,7 @@
   "licensesButton": "Licenses",
   "transferFailureTimedOut": "Transfer timed out",
   "transferFailureHashMismatch": "File integrity hash mismatch",
-  "transferFailureNoSpace": "Not enough storage space",
+  "transferFailureNoSpace": "Not enough space on this phone",
   "transferFailureNoSpaceOnPeer": "Not enough storage space on peer",
   "transferFailureChunkRefused": "File chunk refused",
   "transferFailureCancelledByPeer": "Cancelled by {peerName}",

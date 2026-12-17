@@ -1,10 +1,9 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
-import 'dart:typed_data';
-
 // ignore_for_file: avoid_slow_async_io
 
+import 'package:flutter/services.dart';
 import 'package:rl_core/rl_core.dart';
 import 'package:rl_crypto/rl_crypto.dart';
 import 'package:rl_protocol/rl_protocol.dart';
@@ -14,7 +13,10 @@ import 'file_exporter.dart';
 
 typedef DiskSpaceProbe = Future<int> Function(String canonicalPath);
 
-const int _fallbackDiskBytes = 500 * 1024 * 1024;
+typedef PartialChunkWriter = Future<void> Function(File file, Uint8List bytes);
+
+const MethodChannel _diskSpaceChannel =
+    MethodChannel('com.remotelink.app/disk_space');
 
 /// Directory under the staging root holding files that have been delivered.
 const String kReceivedDirectoryName = 'received';
@@ -56,7 +58,9 @@ final class MobileTransferStore implements IncomingTransferStore {
     this.destination, {
     this.exporter = const SystemFileExporter(),
     DiskSpaceProbe? diskSpaceProbe,
-  }) : _diskSpaceProbe = diskSpaceProbe ?? _availableDiskBytes;
+    PartialChunkWriter? partialChunkWriter,
+  })  : _diskSpaceProbe = diskSpaceProbe ?? _availableDiskBytes,
+        _partialChunkWriter = partialChunkWriter ?? _appendChunk;
 
   final Directory destination;
 
@@ -65,6 +69,7 @@ final class MobileTransferStore implements IncomingTransferStore {
   final IncomingFileExporter exporter;
 
   final DiskSpaceProbe _diskSpaceProbe;
+  final PartialChunkWriter _partialChunkWriter;
   final Map<String, int> _reservations = <String, int>{};
   Future<void> _prepareChain = Future<void>.value();
 
@@ -140,14 +145,16 @@ final class MobileTransferStore implements IncomingTransferStore {
       requiredBytes += offered.size - (entry?.coveredBytes ?? 0);
     }
     final available = await _probeAvailableBytes(root);
-    final reservedElsewhere = _reservations.entries
-        .where((entry) => entry.key != reservationKey)
-        .fold(0, (total, entry) => total + entry.value);
-    if (requiredBytes > available - reservedElsewhere) {
-      throw InsufficientSpaceError(
-        requiredBytes: requiredBytes,
-        availableBytes: available,
-      );
+    if (available != null) {
+      final reservedElsewhere = _reservations.entries
+          .where((entry) => entry.key != reservationKey)
+          .fold(0, (total, entry) => total + entry.value);
+      if (requiredBytes > available - reservedElsewhere) {
+        throw InsufficientSpaceError(
+          requiredBytes: requiredBytes,
+          availableBytes: available,
+        );
+      }
     }
     _reservations[reservationKey] = requiredBytes;
 
@@ -175,17 +182,22 @@ final class MobileTransferStore implements IncomingTransferStore {
           root,
           exporter,
           this,
+          _partialChunkWriter,
         ),
     };
   }
 
-  Future<int> _probeAvailableBytes(String root) async {
+  Future<int?> _probeAvailableBytes(String root) async {
     try {
       return await _diskSpaceProbe(root);
-    } on ProcessException {
-      // iOS forbids spawning df, and a sandbox can refuse it elsewhere. Use
-      // the same bounded estimate as when the command returns no usable result.
-      return _fallbackDiskBytes;
+    } on Object catch (error, stackTrace) {
+      _log.warn(
+        'could not measure free space; accepting the transfer anyway',
+        error: error,
+        stackTrace: stackTrace,
+        fields: <String, Object?>{'path': root},
+      );
+      return null;
     }
   }
 
@@ -254,6 +266,28 @@ final class _MobileDiskManifest {
     }
     await temporary.rename(file.path);
   }
+
+  /// Drops every partial this transfer wrote, along with the manifest.
+  ///
+  /// Called when a write hits ENOSPC: the bytes on disk cannot be completed,
+  /// and leaving a half-written file behind would count against the next
+  /// transfer's space check for no one's benefit.
+  Future<void> discard() async {
+    var remaining = 0;
+    for (final entry in entries.values) {
+      remaining += entry.offer.size - entry.coveredBytes;
+    }
+    entries.clear();
+    final directory = file.parent;
+    try {
+      if (await directory.exists()) {
+        await directory.delete(recursive: true);
+      }
+    } on Object catch (error) {
+      _log.debug(() => 'could not delete partial transfer directory: $error');
+    }
+    onBytesStored(remaining);
+  }
 }
 
 final class _MobileDiskEntry {
@@ -278,6 +312,7 @@ final class _MobileDiskIncomingFile implements IncomingFile {
     this._canonicalRoot,
     this._exporter,
     this._store,
+    this._writeChunk,
   );
 
   final _MobileDiskManifest _manifest;
@@ -285,6 +320,7 @@ final class _MobileDiskIncomingFile implements IncomingFile {
   final String _canonicalRoot;
   final IncomingFileExporter _exporter;
   final MobileTransferStore _store;
+  final PartialChunkWriter _writeChunk;
 
   @override
   OfferedFile get offer => _entry.offer;
@@ -303,18 +339,27 @@ final class _MobileDiskIncomingFile implements IncomingFile {
         _entry.partial.path,
       );
     }
-    final output = await _entry.partial.open(mode: FileMode.writeOnlyAppend);
     try {
-      await output.writeFrom(bytes);
-      await output.flush();
-    } finally {
-      await output.close();
+      await _writeChunk(_entry.partial, bytes);
+      _entry.ranges
+        ..add(ReceivedRange(offset, offset + bytes.length))
+        ..replaceRange(0, _entry.ranges.length, _mergeRanges(_entry.ranges));
+      await _manifest.persist();
+      _manifest.onBytesStored(bytes.length);
+    } on InsufficientSpaceError {
+      await _manifest.discard();
+      rethrow;
+    } on FileSystemException catch (error) {
+      if (_isNoSpace(error)) {
+        await _manifest.discard();
+        throw InsufficientSpaceError(
+          requiredBytes: offer.size,
+          availableBytes: 0,
+          cause: error,
+        );
+      }
+      rethrow;
     }
-    _entry.ranges
-      ..add(ReceivedRange(offset, offset + bytes.length))
-      ..replaceRange(0, _entry.ranges.length, _mergeRanges(_entry.ranges));
-    await _manifest.persist();
-    _manifest.onBytesStored(bytes.length);
   }
 
   @override
@@ -651,7 +696,35 @@ String _join(String parent, String child) =>
 bool _isInside(String candidate, String root) =>
     candidate == root || candidate.startsWith('$root${Platform.pathSeparator}');
 
+Future<void> _appendChunk(File file, Uint8List bytes) async {
+  final output = await file.open(mode: FileMode.writeOnlyAppend);
+  try {
+    await output.writeFrom(bytes);
+    await output.flush();
+  } finally {
+    await output.close();
+  }
+}
+
+bool _isNoSpace(FileSystemException error) {
+  final code = error.osError?.errorCode;
+  if (code == 28 || code == 112 || code == 39) return true;
+  final message =
+      '${error.message} ${error.osError?.message ?? ''}'.toLowerCase();
+  return message.contains('no space left') ||
+      message.contains('disk full') ||
+      message.contains('enospc');
+}
+
 Future<int> _availableDiskBytes(String canonicalPath) async {
+  if (Platform.isIOS) {
+    final bytes = await _diskSpaceChannel.invokeMethod<int>('availableBytes');
+    if (bytes != null && bytes >= 0) return bytes;
+    throw FileSystemException(
+      'could not read available capacity',
+      canonicalPath,
+    );
+  }
   if (Platform.isWindows) {
     final drive = Directory(canonicalPath).absolute.path.substring(0, 2);
     final result = await Process.run(
@@ -684,5 +757,8 @@ Future<int> _availableDiskBytes(String canonicalPath) async {
       }
     }
   }
-  return _fallbackDiskBytes;
+  throw FileSystemException(
+    'could not determine available disk space',
+    canonicalPath,
+  );
 }

@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:remotelink_mobile/src/app/app_icons.dart';
+import 'package:remotelink_mobile/src/app/l10n.dart';
 import 'package:remotelink_mobile/src/app/providers.dart';
 import 'package:remotelink_mobile/src/features/host/host_providers.dart';
 import 'package:remotelink_mobile/src/features/host/nearby_prompts.dart';
@@ -14,6 +15,7 @@ import 'package:remotelink_mobile/src/features/transfer/file_exporter.dart';
 import 'package:remotelink_mobile/src/features/transfer/image_preview.dart';
 import 'package:remotelink_mobile/src/features/transfer/mobile_transfer_store.dart';
 import 'package:remotelink_mobile/src/features/transfer/transfer_controller.dart';
+import 'package:remotelink_mobile/src/features/transfer/transfer_failure_l10n.dart';
 import 'package:remotelink_mobile/src/features/transfer/transfer_model.dart';
 import 'package:remotelink_mobile/src/features/transfer/transfer_screen.dart';
 import 'package:rl_core/rl_core.dart';
@@ -148,6 +150,94 @@ void main() {
       if (tempDir.existsSync()) {
         await tempDir.delete(recursive: true);
       }
+    });
+
+    test('a failed free-space probe accepts a 2 GB offer without throwing',
+        () async {
+      final unprobedStore = MobileTransferStore(
+        tempDir,
+        exporter: exporter,
+        diskSpaceProbe: (_) async =>
+            throw StateError('disk space channel unavailable'),
+      );
+      const twoGigabytes = 2 * 1024 * 1024 * 1024;
+      final offer = FileOffer(
+        transferId: 't-two-gigabytes',
+        files: <OfferedFile>[
+          OfferedFile(
+            fileId: 'f-video',
+            fileName: 'holiday.mov',
+            size: twoGigabytes,
+            fileType: 'video/quicktime',
+          ),
+        ],
+      );
+
+      final files =
+          await unprobedStore.prepare(offer, namespace: 'session-large');
+      expect(files['f-video']!.offer.size, twoGigabytes);
+
+      await files['f-video']!.delete();
+    });
+
+    test('simulated ENOSPC removes the transfer partial directory', () async {
+      final fullStore = MobileTransferStore(
+        tempDir,
+        exporter: exporter,
+        diskSpaceProbe: (_) async => 10 * 1024 * 1024 * 1024,
+        partialChunkWriter: (file, bytes) async {
+          throw const FileSystemException(
+            'No space left on device',
+            '/partial.part',
+            OSError('No space left on device', 28),
+          );
+        },
+      );
+      final offer = FileOffer(
+        transferId: 't-enospc',
+        files: <OfferedFile>[
+          OfferedFile(
+            fileId: 'f-1',
+            fileName: 'video.mov',
+            size: 4,
+            fileType: 'video/quicktime',
+          ),
+        ],
+      );
+
+      final incoming =
+          (await fullStore.prepare(offer, namespace: 'session-enospc'))['f-1']!;
+      await expectLater(
+        incoming.write(0, Uint8List.fromList(<int>[1, 2, 3, 4])),
+        throwsA(isA<InsufficientSpaceError>()),
+      );
+
+      final partialRoot = Directory('${tempDir.path}/.remotelink-partials');
+      expect(partialRoot.existsSync(), isTrue);
+      expect(
+        partialRoot.listSync(),
+        isEmpty,
+        reason: 'the transfer directory and its partial are gone',
+      );
+    });
+
+    test('a full phone tells the user in English and Arabic', () {
+      expect(
+        describeTransferFailure(
+          lookupAppLocalizations(const Locale('en')),
+          TransferFailure.noSpace,
+          'Peer',
+        ),
+        'Not enough space on this phone',
+      );
+      expect(
+        describeTransferFailure(
+          lookupAppLocalizations(const Locale('ar')),
+          TransferFailure.noSpace,
+          'Peer',
+        ),
+        'لا توجد مساحة كافية على هذا الهاتف',
+      );
     });
 
     test('sanitiseFileName rejects directory traversal path components', () {

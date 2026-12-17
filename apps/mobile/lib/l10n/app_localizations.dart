@@ -2657,7 +2657,7 @@ abstract class AppLocalizations {
   /// No description provided for @transferFailureNoSpace.
   ///
   /// In en, this message translates to:
-  /// **'Not enough storage space'**
+  /// **'Not enough space on this phone'**
   String get transferFailureNoSpace;
 
   /// No description provided for @transferFailureNoSpaceOnPeer.

@@ -1662,7 +1662,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get transferFailureHashMismatch => 'بصمة سلامة الملف غير متطابقة';
 
   @override
-  String get transferFailureNoSpace => 'لا توجد مساحة تخزين كافية';
+  String get transferFailureNoSpace => 'لا توجد مساحة كافية على هذا الهاتف';
 
   @override
   String get transferFailureNoSpaceOnPeer =>

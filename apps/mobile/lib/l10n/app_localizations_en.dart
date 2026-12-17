@@ -1628,7 +1628,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get transferFailureHashMismatch => 'File integrity hash mismatch';
 
   @override
-  String get transferFailureNoSpace => 'Not enough storage space';
+  String get transferFailureNoSpace => 'Not enough space on this phone';
 
   @override
   String get transferFailureNoSpaceOnPeer => 'Not enough storage space on peer';

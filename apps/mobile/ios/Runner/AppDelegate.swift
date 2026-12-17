@@ -22,6 +22,10 @@ import UIKit
       ).setStreamHandler(clipboardWatcher)
     }
 
+    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "RemoteLinkDiskSpace") {
+      DiskSpaceChannel.register(with: registrar)
+    }
+
     // Started here rather than lazily on first use. `WCSession.sendMessage`
     // launches this app in the background to deliver, and the delegate has to
     // already be set by the time that delivery happens or the message is lost —
@@ -79,5 +83,58 @@ final class ClipboardChangeStreamHandler: NSObject, FlutterStreamHandler {
     timer?.invalidate()
     timer = nil
     return nil
+  }
+}
+
+/// Reports how much room the phone's volume has left for app data.
+///
+/// `volumeAvailableCapacityForImportantUsageKey` is the number iOS uses to
+/// decide whether a large file can be stored and whether it will reclaim
+/// purgeable space first — not the raw free-space figure, which can read near
+/// zero while the system still has gigabytes to offer. Dart asks this before
+/// accepting an offer so a large video is refused up front rather than after
+/// a long transfer fills the disk.
+///
+/// A failure is returned as an error rather than guessed at: the Dart side
+/// treats an unreadable answer as "unknown" and accepts the transfer.
+enum DiskSpaceChannel {
+  static let name = "com.remotelink.app/disk_space"
+
+  static func register(with registrar: FlutterPluginRegistrar) {
+    let channel = FlutterMethodChannel(
+      name: name,
+      binaryMessenger: registrar.messenger()
+    )
+    channel.setMethodCallHandler { call, result in
+      guard call.method == "availableBytes" else {
+        result(FlutterMethodNotImplemented)
+        return
+      }
+      if let bytes = availableBytes() {
+        result(NSNumber(value: bytes))
+      } else {
+        result(
+          FlutterError(
+            code: "unavailable",
+            message: "Could not read available capacity",
+            details: nil
+          )
+        )
+      }
+    }
+  }
+
+  static func availableBytes() -> Int64? {
+    let url = URL(fileURLWithPath: NSHomeDirectory())
+    guard
+      let values = try? url.resourceValues(
+        forKeys: [.volumeAvailableCapacityForImportantUsageKey]
+      ),
+      let capacity = values.volumeAvailableCapacityForImportantUsage,
+      capacity >= 0
+    else {
+      return nil
+    }
+    return capacity
   }
 }

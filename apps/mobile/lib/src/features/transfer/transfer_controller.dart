@@ -524,10 +524,32 @@ class MobileTransferController extends StateNotifier<TransferState> {
       return;
     }
 
-    final result = await receiver.receiveChunk(
-      chunk,
-      tier: PermissionTier.extended,
-    );
+    final ChunkDisposition result;
+    try {
+      result = await receiver.receiveChunk(
+        chunk,
+        tier: PermissionTier.extended,
+      );
+    } on InsufficientSpaceError catch (error) {
+      _log.warn(
+        'writes hit a full disk; discarding partials',
+        error: error,
+        fields: <String, Object?>{
+          'transferId': chunk.transferId,
+          'fileId': chunk.fileId,
+        },
+      );
+      await receiver.discardTransfer(chunk.transferId);
+      _failTransfer(chunk.transferId, TransferFailure.noSpace);
+      await session.send(
+        FileAbort(
+          transferId: chunk.transferId,
+          fileId: chunk.fileId,
+          reason: FileAbortReason.tooLarge,
+        ),
+      );
+      return;
+    }
 
     if (result == ChunkDisposition.refused) {
       _failTransfer(chunk.transferId, TransferFailure.chunkRefused);
