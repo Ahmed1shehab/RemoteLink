@@ -290,6 +290,22 @@ final class FileTransferReceiver {
     return CompletionDisposition.completed;
   }
 
+  /// Forgets a transfer whose partials the store has already deleted.
+  ///
+  /// A disk-full write can remove the whole partial directory before the
+  /// error reaches here, so [abort] would have nothing left to delete and
+  /// would try to rewrite a manifest that is gone. Clearing the maps is the
+  /// whole cleanup: the bytes are already off the disk.
+  Future<void> discardTransfer(String transferId) =>
+      _serialise(() => _discardTransferNow(transferId));
+
+  Future<void> _discardTransferNow(String transferId) async {
+    _files.remove(transferId);
+    _sessionIds.remove(transferId);
+    final key = _keys.remove(transferId);
+    if (key != null) Primitives.wipe(key);
+  }
+
   Future<void> abort(FileAbort abort, {required PermissionTier tier}) =>
       _serialise(() => _abortNow(abort, tier: tier));
 

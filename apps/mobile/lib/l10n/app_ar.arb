@@ -426,7 +426,7 @@
   "licensesButton": "التراخيص",
   "transferFailureTimedOut": "انتهت مهلة نقل الملف",
   "transferFailureHashMismatch": "بصمة سلامة الملف غير متطابقة",
-  "transferFailureNoSpace": "لا توجد مساحة تخزين كافية",
+  "transferFailureNoSpace": "لا توجد مساحة كافية على هذا الهاتف",
   "transferFailureNoSpaceOnPeer": "لا توجد مساحة تخزين كافية على الجهاز الآخر",
   "transferFailureChunkRefused": "رُفض جزء من الملف",
   "transferFailureCancelledByPeer": "ألغى {peerName} النقل",
