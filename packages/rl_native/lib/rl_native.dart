@@ -22,17 +22,20 @@ import 'src/macos/macos_input.dart';
 import 'src/macos/macos_media.dart';
 import 'src/macos/macos_network_adapters.dart';
 import 'src/macos/macos_screen_capture.dart';
+import 'src/macos/macos_shell.dart';
 import 'src/macos/macos_system_info.dart';
 import 'src/media_backend.dart';
 import 'src/network_adapter_backend.dart';
 import 'src/phone_control_backend.dart';
 import 'src/screen_capture_backend.dart';
+import 'src/shell_backend.dart';
 import 'src/system_info_backend.dart';
 import 'src/windows/win32_brightness.dart';
 import 'src/windows/win32_clipboard.dart';
 import 'src/windows/win32_input.dart';
 import 'src/windows/win32_media.dart';
 import 'src/windows/win32_network_adapters.dart';
+import 'src/windows/win32_shell.dart';
 import 'src/windows/win32_system_info.dart';
 
 export 'src/brightness_backend.dart';
@@ -45,18 +48,21 @@ export 'src/macos/macos_input.dart';
 export 'src/macos/macos_media.dart';
 export 'src/macos/macos_network_adapters.dart';
 export 'src/macos/macos_screen_capture.dart';
+export 'src/macos/macos_shell.dart';
 export 'src/macos/macos_system_info.dart';
 export 'src/media_backend.dart';
 export 'src/monitor_topology.dart';
 export 'src/network_adapter_backend.dart';
 export 'src/phone_control_backend.dart';
 export 'src/screen_capture_backend.dart';
+export 'src/shell_backend.dart';
 export 'src/system_info_backend.dart';
 export 'src/windows/win32_brightness.dart';
 export 'src/windows/win32_clipboard.dart';
 export 'src/windows/win32_input.dart';
 export 'src/windows/win32_media.dart';
 export 'src/windows/win32_network_adapters.dart';
+export 'src/windows/win32_shell.dart';
 export 'src/windows/win32_system_info.dart';
 
 /// Chooses the backend for the running platform.
@@ -210,6 +216,19 @@ abstract final class NativeBackends {
       return const UnsupportedScreenCaptureBackend(
         'native screen capture libraries could not be loaded',
       );
+    }
+  }
+
+  /// Builds the shell backend used to open URLs and launch applications.
+  static ShellBackend createShell() {
+    final log = Log.scoped('native.factory');
+    try {
+      if (Platform.isWindows) return Win32ShellBackend();
+      if (Platform.isMacOS) return const MacosShellBackend();
+      return const UnsupportedShellBackend();
+    } on ArgumentError catch (e) {
+      log.error('could not load native shell libraries', error: e);
+      return const UnsupportedShellBackend();
     }
   }
 

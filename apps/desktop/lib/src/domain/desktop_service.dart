@@ -318,6 +318,7 @@ final class DesktopService {
     SystemInfoBackend? systemInfo,
     NetworkAdapterBackend? networkAdapters,
     ScreenCaptureBackend? screenCapture,
+    ShellBackend? shell,
     ClipboardHistory? clipboardHistory,
     this.incomingTransferStore,
     this.commandRegistry,
@@ -334,7 +335,8 @@ final class DesktopService {
         _systemInfo = systemInfo ?? NativeBackends.createSystemInfo(),
         _networkAdapters =
             networkAdapters ?? NativeBackends.createNetworkAdapters(),
-        _screenCapture = screenCapture ?? NativeBackends.createScreenCapture();
+        _screenCapture = screenCapture ?? NativeBackends.createScreenCapture(),
+        _shell = shell ?? NativeBackends.createShell();
 
   final DeviceIdentity identity;
   final TrustStore trustStore;
@@ -375,6 +377,7 @@ final class DesktopService {
   final SystemInfoBackend _systemInfo;
   final NetworkAdapterBackend _networkAdapters;
   final ScreenCaptureBackend _screenCapture;
+  final ShellBackend _shell;
   final Log _log = Log.scoped('desktop.service');
 
   late final PairingCoordinator _pairing = PairingCoordinator(
@@ -2762,18 +2765,8 @@ final class DesktopService {
     // dispatcher has already checked. Even so the identifier is passed as a
     // separate argv entry and never concatenated into a shell string — the
     // difference between launching an app and evaluating arbitrary shell.
-    final (executable, arguments) = switch (NativeBackends.currentPlatform) {
-      PlatformKind.macos => ('open', <String>['-a', command.identifier]),
-      PlatformKind.windows => (
-          'cmd',
-          <String>['/c', 'start', '', command.identifier],
-        ),
-      _ => (null, const <String>[]),
-    };
-    if (executable == null) return;
-
     try {
-      await Process.run(executable, arguments);
+      await _shell.launchApplication(command.identifier);
     } on ProcessException catch (e) {
       _log.error('launch failed', error: e);
     }
@@ -2796,14 +2789,8 @@ final class DesktopService {
       return;
     }
 
-    final executable =
-        NativeBackends.currentPlatform == PlatformKind.macos ? 'open' : 'start';
     try {
-      if (executable == 'open') {
-        await Process.run('open', <String>[uri.toString()]);
-      } else {
-        await Process.run('cmd', <String>['/c', 'start', '', uri.toString()]);
-      }
+      await _shell.openUrl(uri.toString());
     } on ProcessException catch (e) {
       _log.error('open url failed', error: e);
     }
