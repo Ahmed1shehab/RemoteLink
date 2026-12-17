@@ -60,6 +60,10 @@ const int KEYEVENTF_EXTENDEDKEY = 0x0001;
 const int KEYEVENTF_KEYUP = 0x0002;
 const int KEYEVENTF_UNICODE = 0x0004;
 
+/// How `ShellExecuteW` shows the launched window: the application's normal
+/// size and position.
+const int SW_SHOWNORMAL = 1;
+
 const int SM_XVIRTUALSCREEN = 76;
 const int SM_YVIRTUALSCREEN = 77;
 const int SM_CXVIRTUALSCREEN = 78;
@@ -248,6 +252,23 @@ typedef GetSystemMetricsDart = int Function(int index);
 typedef _GetLastErrorNative = Uint32 Function();
 typedef GetLastErrorDart = int Function();
 
+typedef _ShellExecuteWNative = IntPtr Function(
+  IntPtr hwnd,
+  Pointer<Utf16> lpOperation,
+  Pointer<Utf16> lpFile,
+  Pointer<Utf16> lpParameters,
+  Pointer<Utf16> lpDirectory,
+  Int32 nShowCmd,
+);
+typedef ShellExecuteWDart = int Function(
+  int hwnd,
+  Pointer<Utf16> lpOperation,
+  Pointer<Utf16> lpFile,
+  Pointer<Utf16> lpParameters,
+  Pointer<Utf16> lpDirectory,
+  int nShowCmd,
+);
+
 /// `MONITORENUMPROC`. Returning zero stops enumeration early.
 typedef MonitorEnumProcNative = Int32 Function(
   IntPtr hMonitor,
@@ -367,7 +388,8 @@ final class Win32Bindings {
   Win32Bindings()
       : _user32 = DynamicLibrary.open('user32.dll'),
         _kernel32 = DynamicLibrary.open('kernel32.dll'),
-        _ole32 = DynamicLibrary.open('ole32.dll') {
+        _ole32 = DynamicLibrary.open('ole32.dll'),
+        _shell32 = DynamicLibrary.open('shell32.dll') {
     sendInput =
         _user32.lookupFunction<_SendInputNative, SendInputDart>('SendInput');
     setCursorPos = _user32
@@ -379,6 +401,9 @@ final class Win32Bindings {
             'GetSystemMetrics');
     getLastError = _kernel32
         .lookupFunction<_GetLastErrorNative, GetLastErrorDart>('GetLastError');
+    shellExecuteW =
+        _shell32.lookupFunction<_ShellExecuteWNative, ShellExecuteWDart>(
+            'ShellExecuteW');
 
     enumDisplayMonitors = _user32.lookupFunction<_EnumDisplayMonitorsNative,
         EnumDisplayMonitorsDart>('EnumDisplayMonitors');
@@ -451,12 +476,14 @@ final class Win32Bindings {
   final DynamicLibrary _user32;
   final DynamicLibrary _kernel32;
   final DynamicLibrary _ole32;
+  final DynamicLibrary _shell32;
 
   late final SendInputDart sendInput;
   late final SetCursorPosDart setCursorPos;
   late final GetCursorPosDart getCursorPos;
   late final GetSystemMetricsDart getSystemMetrics;
   late final GetLastErrorDart getLastError;
+  late final ShellExecuteWDart shellExecuteW;
 
   late final EnumDisplayMonitorsDart enumDisplayMonitors;
   late final GetMonitorInfoDart getMonitorInfo;
