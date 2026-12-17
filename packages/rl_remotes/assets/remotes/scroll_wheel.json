@@ -1,0 +1,15 @@
+{
+  "id": "scroll_wheel",
+  "title": {"en": "Scroll Wheel", "ar": "عجلة التمرير"},
+  "icon": "scroll",
+  "platforms": ["windows", "macos", "linux"],
+  "requiredCapabilities": ["mouse"],
+  "premium": false,
+  "controls": [
+    {
+      "type": "scrollWheel",
+      "id": "wheel",
+      "label": {"en": "Scroll", "ar": "التمرير"}
+    }
+  ]
+}

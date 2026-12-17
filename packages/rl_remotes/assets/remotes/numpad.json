@@ -1,0 +1,97 @@
+{
+  "id": "numpad",
+  "title": {"en": "Numpad", "ar": "لوحة الأرقام"},
+  "icon": "numpad",
+  "platforms": ["windows", "macos", "linux"],
+  "requiredCapabilities": ["keyboard"],
+  "premium": false,
+  "controls": [
+    {
+      "type": "grid",
+      "id": "numpad",
+      "columns": 4,
+      "items": [
+        {
+          "id": "n7",
+          "label": {"en": "7", "ar": "٧"},
+          "action": {"type": "key", "keys": ["numpad7"]}
+        },
+        {
+          "id": "n8",
+          "label": {"en": "8", "ar": "٨"},
+          "action": {"type": "key", "keys": ["numpad8"]}
+        },
+        {
+          "id": "n9",
+          "label": {"en": "9", "ar": "٩"},
+          "action": {"type": "key", "keys": ["numpad9"]}
+        },
+        {
+          "id": "divide",
+          "label": {"en": "÷", "ar": "÷"},
+          "action": {"type": "key", "keys": ["numpadDivide"]}
+        },
+        {
+          "id": "n4",
+          "label": {"en": "4", "ar": "٤"},
+          "action": {"type": "key", "keys": ["numpad4"]}
+        },
+        {
+          "id": "n5",
+          "label": {"en": "5", "ar": "٥"},
+          "action": {"type": "key", "keys": ["numpad5"]}
+        },
+        {
+          "id": "n6",
+          "label": {"en": "6", "ar": "٦"},
+          "action": {"type": "key", "keys": ["numpad6"]}
+        },
+        {
+          "id": "multiply",
+          "label": {"en": "×", "ar": "×"},
+          "action": {"type": "key", "keys": ["numpadMultiply"]}
+        },
+        {
+          "id": "n1",
+          "label": {"en": "1", "ar": "١"},
+          "action": {"type": "key", "keys": ["numpad1"]}
+        },
+        {
+          "id": "n2",
+          "label": {"en": "2", "ar": "٢"},
+          "action": {"type": "key", "keys": ["numpad2"]}
+        },
+        {
+          "id": "n3",
+          "label": {"en": "3", "ar": "٣"},
+          "action": {"type": "key", "keys": ["numpad3"]}
+        },
+        {
+          "id": "subtract",
+          "label": {"en": "−", "ar": "−"},
+          "action": {"type": "key", "keys": ["numpadSubtract"]}
+        },
+        {
+          "id": "n0",
+          "label": {"en": "0", "ar": "٠"},
+          "action": {"type": "key", "keys": ["numpad0"]}
+        },
+        {
+          "id": "decimal",
+          "label": {"en": ".", "ar": "."},
+          "action": {"type": "key", "keys": ["numpadDecimal"]}
+        },
+        {
+          "id": "numpad-enter",
+          "label": {"en": "Enter", "ar": "إدخال"},
+          "action": {"type": "key", "keys": ["numpadEnter"]}
+        },
+        {
+          "id": "add",
+          "label": {"en": "+", "ar": "+"},
+          "action": {"type": "key", "keys": ["numpadAdd"]}
+        }
+      ]
+    }
+  ]
+}
