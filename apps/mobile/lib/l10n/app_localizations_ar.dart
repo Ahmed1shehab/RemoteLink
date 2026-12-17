@@ -2046,4 +2046,26 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get actionsSendFailed => 'تعذّر إرسال الإجراء.';
+
+  @override
+  String get latencyOverlayWatchGap => 'فاصل الساعة';
+
+  @override
+  String get latencyOverlaySmootherQueue => 'طابور التنعيم';
+
+  @override
+  String get latencyOverlayTouchpadGap => 'فاصل اللوحة';
+
+  @override
+  String get latencyOverlayEmpty => '—';
+
+  @override
+  String latencyOverlayPercentiles(String p50, String p95) {
+    return 'p50 $p50 · p95 $p95 مللي ث';
+  }
+
+  @override
+  String latencyOverlayQueuePercentiles(String p50, String p95, int slices) {
+    return 'p50 $p50 · p95 $p95 مللي ث ($slices)';
+  }
 }

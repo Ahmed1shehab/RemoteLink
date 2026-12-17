@@ -13,6 +13,7 @@ export 'src/device_name.dart';
 export 'src/errors.dart';
 export 'src/file_log_backend.dart';
 export 'src/file_log_sink.dart';
+export 'src/latency_stats.dart';
 export 'src/log_export.dart';
 export 'src/logging.dart';
 export 'src/mac_address.dart';

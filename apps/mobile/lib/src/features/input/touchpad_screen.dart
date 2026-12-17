@@ -5,6 +5,7 @@ import 'dart:typed_data';
 // Color, and importing it whole shadows the ones material re-exports.
 import 'dart:ui' show PointMode;
 
+import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:rl_protocol/rl_protocol.dart';
@@ -18,6 +19,8 @@ import '../../app/providers.dart';
 import '../../app/theme.dart';
 import '../../app/tokens.dart';
 import '../settings/settings_screen.dart';
+import 'latency_debug_overlay.dart';
+import 'latency_metrics.dart';
 import 'pointer_controller.dart';
 import 'sensitivity_tutorial_dialog.dart';
 
@@ -130,6 +133,9 @@ class _TouchpadSurfaceViewState extends ConsumerState<TouchpadSurfaceView>
   double _swipeDeltaY = 0;
   bool _swipeDispatched = false;
 
+  /// Previous single-finger pointer move timestamp for debug gap stats.
+  Duration? _lastMoveTimestamp;
+
   @override
   void initState() {
     super.initState();
@@ -184,7 +190,9 @@ class _TouchpadSurfaceViewState extends ConsumerState<TouchpadSurfaceView>
     if (_pointers.length == 1) {
       _gestureOrigin = event.localPosition;
       _travelled = 0;
+      _lastMoveTimestamp = null;
     } else if (_pointers.length == 2) {
+      _lastMoveTimestamp = null;
       final pList = _pointers.values.toList();
       _lastSpan = (pList[0] - pList[1]).distance;
       _lastAngle = math.atan2(
@@ -209,6 +217,7 @@ class _TouchpadSurfaceViewState extends ConsumerState<TouchpadSurfaceView>
     _pointer.settings = settings;
 
     if (_pointers.length >= 3) {
+      _lastMoveTimestamp = null;
       // Multi-finger swipe navigation (e.g. Mission Control, Spaces, Task View).
       _swipeDeltaX += event.delta.dx;
       _swipeDeltaY += event.delta.dy;
@@ -233,6 +242,7 @@ class _TouchpadSurfaceViewState extends ConsumerState<TouchpadSurfaceView>
     }
 
     if (_pointers.length == 2) {
+      _lastMoveTimestamp = null;
       final pList = _pointers.values.toList();
       final currentSpan = (pList[0] - pList[1]).distance;
       final currentAngle = math.atan2(
@@ -367,6 +377,19 @@ class _TouchpadSurfaceViewState extends ConsumerState<TouchpadSurfaceView>
       return;
     }
 
+    if (kDebugMode) {
+      final previous = _lastMoveTimestamp;
+      _lastMoveTimestamp = event.timeStamp;
+      if (previous != null) {
+        final gapMillis = (event.timeStamp - previous).inMicroseconds / 1000.0;
+        if (gapMillis > 0 && gapMillis < 1000.0) {
+          ref
+              .read(latencyTelemetryProvider.notifier)
+              .recordTouchpadGap(gapMillis);
+        }
+      }
+    }
+
     final delta = _pointer.translatePan(event.delta, event.timeStamp);
     if (delta == null) return;
     unawaitedSend(MouseMove(deltaX: delta.$1, deltaY: delta.$2));
@@ -431,6 +454,10 @@ class _TouchpadSurfaceViewState extends ConsumerState<TouchpadSurfaceView>
     }
 
     _pointer.endGesture();
+    _lastMoveTimestamp = null;
+    if (kDebugMode) {
+      ref.read(latencyTelemetryProvider.notifier).flush();
+    }
     _gestureOrigin = null;
     _travelled = 0;
     _peakFingers = 0;
@@ -482,6 +509,10 @@ class _TouchpadSurfaceViewState extends ConsumerState<TouchpadSurfaceView>
       );
     }
     _pointer.endGesture();
+    _lastMoveTimestamp = null;
+    if (kDebugMode) {
+      ref.read(latencyTelemetryProvider.notifier).flush();
+    }
     _peakFingers = 0;
     _swipeDispatched = false;
     _swipeDeltaX = 0;
@@ -550,45 +581,62 @@ class _TouchpadSurfaceViewState extends ConsumerState<TouchpadSurfaceView>
               // centimetre from the thumb.
               child: Padding(
                 padding: EdgeInsets.all(widget.immersive ? 6 : 10),
-                child: Listener(
-                  // Opaque so the whole area receives events even where nothing
-                  // is painted.
-                  behavior: HitTestBehavior.opaque,
-                  onPointerDown: _onPointerDown,
-                  onPointerMove: _onPointerMove,
-                  onPointerUp: _onPointerUp,
-                  onPointerCancel: _onPointerCancel,
-                  child: GestureDetector(
-                    // Long press is the one gesture worth the arena's latency:
-                    // it is defined by *not* moving, so a frame of delay is
-                    // invisible.
-                    onLongPress: _onLongPress,
-                    child: Directionality(
-                      textDirection: TextDirection.ltr,
-                      child: _TouchpadSurface(
-                        enabled: connected,
-                        showHint: _hintVisible,
-                        glowController: _glowController,
-                        showTutorialBanner:
-                            !ref.watch(sensitivityTutorialSeenProvider),
-                        onOpenSettings: () {
-                          ref
-                              .read(sensitivityTutorialSeenProvider.notifier)
-                              .markSeen();
-                          Navigator.of(context).push(
-                            MaterialPageRoute<void>(
-                              builder: (_) => const SettingsScreen(),
-                            ),
-                          );
-                        },
-                        onOpenTutorial: () =>
-                            SensitivityTutorialDialog.show(context, ref),
-                        onDismissTutorial: () => ref
-                            .read(sensitivityTutorialSeenProvider.notifier)
-                            .markSeen(),
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: <Widget>[
+                    Listener(
+                      // Opaque so the whole area receives events even where nothing
+                      // is painted.
+                      behavior: HitTestBehavior.opaque,
+                      onPointerDown: _onPointerDown,
+                      onPointerMove: _onPointerMove,
+                      onPointerUp: _onPointerUp,
+                      onPointerCancel: _onPointerCancel,
+                      child: GestureDetector(
+                        // Long press is the one gesture worth the arena's latency:
+                        // it is defined by *not* moving, so a frame of delay is
+                        // invisible.
+                        onLongPress: _onLongPress,
+                        child: Directionality(
+                          textDirection: TextDirection.ltr,
+                          child: _TouchpadSurface(
+                            enabled: connected,
+                            showHint: _hintVisible,
+                            glowController: _glowController,
+                            showTutorialBanner:
+                                !ref.watch(sensitivityTutorialSeenProvider),
+                            onOpenSettings: () {
+                              ref
+                                  .read(
+                                      sensitivityTutorialSeenProvider.notifier)
+                                  .markSeen();
+                              Navigator.of(context).push(
+                                MaterialPageRoute<void>(
+                                  builder: (_) => const SettingsScreen(),
+                                ),
+                              );
+                            },
+                            onOpenTutorial: () =>
+                                SensitivityTutorialDialog.show(context, ref),
+                            onDismissTutorial: () => ref
+                                .read(sensitivityTutorialSeenProvider.notifier)
+                                .markSeen(),
+                          ),
+                        ),
                       ),
                     ),
-                  ),
+                    if (kDebugMode)
+                      const PositionedDirectional(
+                        bottom: AppSpacing.s12,
+                        start: AppSpacing.s12,
+                        end: AppSpacing.s12,
+                        child: IgnorePointer(
+                          child: ExcludeSemantics(
+                            child: LatencyDebugOverlay(),
+                          ),
+                        ),
+                      ),
+                  ],
                 ),
               ),
             ),

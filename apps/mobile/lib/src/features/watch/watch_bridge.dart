@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:meta/meta.dart';
@@ -10,6 +11,7 @@ import 'package:rl_protocol/rl_protocol.dart';
 import 'package:rl_transport/rl_transport.dart';
 
 import '../../app/providers.dart';
+import '../input/latency_metrics.dart';
 import '../input/pointer_controller.dart';
 import '../premium/premium_providers.dart';
 
@@ -293,13 +295,25 @@ final class _Slice {
 /// it a plain, testable object, and means the ticker can be stopped when the
 /// wrist is still rather than running all day for nothing.
 final class WatchMotionSmoother {
-  WatchMotionSmoother({this.predictMotion = false});
+  WatchMotionSmoother({
+    this.predictMotion = false,
+    this.batchGapStats,
+    this.queueDepthStats,
+  });
 
   /// Whether to keep the cursor moving between batches on the last known
   /// velocity — see [_predict]. Off by default, because a smoother that
   /// invents movement is a poor thing to get by accident; the app turns it on
   /// explicitly.
   final bool predictMotion;
+
+  /// Optional rolling stats recording inter-batch arrival gaps, in
+  /// milliseconds.
+  final LatencyStats? batchGapStats;
+
+  /// Optional rolling stats recording buffered payout queue depth, in
+  /// milliseconds, sampled on active [slice] ticks.
+  final LatencyStats? queueDepthStats;
 
   /// How often [slice] is expected to be called.
   static const Duration tickInterval = Duration(milliseconds: 8);
@@ -382,6 +396,18 @@ final class WatchMotionSmoother {
   /// worth making.
   bool get isIdle => _queue.isEmpty && !_canPredict;
 
+  /// Number of slices currently waiting in the payout queue.
+  int get queueLength => _queue.length;
+
+  /// Total milliseconds of motion currently buffered in the payout queue.
+  double get queuedMillis {
+    var total = 0.0;
+    for (final slice in _queue) {
+      total += slice.millis;
+    }
+    return total;
+  }
+
   bool get _canPredict =>
       predictMotion &&
       !_settled &&
@@ -404,6 +430,7 @@ final class WatchMotionSmoother {
     if (previous != null) {
       final gap = now.difference(previous).inMicroseconds / 1000;
       if (gap > 0 && gap < _restartIntervalMillis) {
+        batchGapStats?.record(gap);
         // Clamped, not discarded. Throwing away every gap over the ceiling
         // taught the estimate only from the batches that happened to arrive
         // quickly, and this link averages 200 ms. The estimate settled far
@@ -521,12 +548,16 @@ final class WatchMotionSmoother {
   /// The next slice of movement, or null when there is nothing to send.
   MouseMove? slice() {
     if (_queue.isNotEmpty) {
+      queueDepthStats?.record(queuedMillis);
       final (dx, dy) = _take(_tickMillis);
       // Rounding, and clearing the remainder, only once there is nothing left
       // to carry it into. A tail that asymptotes towards zero is a cursor that
       // keeps creeping after the finger has stopped — but while a guess is
       // still to come, the remainder has somewhere to go.
       return _emit(dx, dy, last: _queue.isEmpty && !_canPredict);
+    }
+    if (_canPredict) {
+      queueDepthStats?.record(0);
     }
     return _predict();
   }
@@ -744,7 +775,13 @@ final watchBridgeProvider = Provider<void>((ref) {
   // Prediction on: the round trip is 200 ms, and a cursor that stops dead
   // between batches feels further behind than one that keeps going. Flip this
   // to false to get the plain replay back — it is the one switch.
-  final smoother = WatchMotionSmoother(predictMotion: true);
+  final telemetry =
+      kDebugMode ? ref.read(latencyTelemetryProvider.notifier) : null;
+  final smoother = WatchMotionSmoother(
+    predictMotion: true,
+    batchGapStats: telemetry?.watchBatchGap,
+    queueDepthStats: telemetry?.watchQueueDepth,
+  );
   Timer? ticker;
 
   Future<void> deliver(Message message) async {
@@ -770,6 +807,9 @@ final watchBridgeProvider = Provider<void>((ref) {
       if (smoother.isIdle) {
         ticker?.cancel();
         ticker = null;
+        telemetry?.flush(watchQueueSlices: 0);
+      } else {
+        telemetry?.notifyWatchTick(queueSlices: smoother.queueLength);
       }
     });
   }
@@ -790,6 +830,7 @@ final watchBridgeProvider = Provider<void>((ref) {
     final path = translator.motion(raw);
     if (path.isNotEmpty) {
       smoother.addPath(path, DateTime.now());
+      telemetry?.notifyWatchBatch(queueSlices: smoother.queueLength);
       startTicker();
     }
     final rest =
@@ -810,6 +851,7 @@ final watchBridgeProvider = Provider<void>((ref) {
           message.deltaY.toDouble(),
           DateTime.now(),
         );
+        telemetry?.notifyWatchBatch(queueSlices: smoother.queueLength);
         startTicker();
         continue;
       }
@@ -817,6 +859,7 @@ final watchBridgeProvider = Provider<void>((ref) {
       // land where the finger aimed it, so whatever movement is still being
       // paid out goes first and goes at once.
       final pending = smoother.flush();
+      telemetry?.flush(watchQueueSlices: smoother.queueLength);
       if (pending != null) await deliver(pending);
       await deliver(message);
     }
@@ -844,6 +887,7 @@ final watchBridgeProvider = Provider<void>((ref) {
       smoother.reset();
       ticker?.cancel();
       ticker = null;
+      telemetry?.flush(watchQueueSlices: 0);
     }
     try {
       await kWatchChannel.invokeMethod<void>('setLinkState', <String, Object?>{

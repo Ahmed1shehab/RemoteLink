@@ -88,6 +88,7 @@ watch.build_configurations.each do |config|
   settings['SDKROOT'] = 'watchos'
   settings['TARGETED_DEVICE_FAMILY'] = '4'
   settings['SUPPORTED_PLATFORMS'] = 'watchos watchsimulator'
+  settings['SWIFT_ACTIVE_COMPILATION_CONDITIONS'] = 'DEBUG' if config.name == 'Debug'
   settings['SWIFT_VERSION'] = '5.0'
   settings['ASSETCATALOG_COMPILER_APPICON_NAME'] = 'AppIcon'
   settings['ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME'] = 'AccentColor'

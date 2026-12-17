@@ -3337,6 +3337,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Could not send the action.'**
   String get actionsSendFailed;
+
+  /// No description provided for @latencyOverlayWatchGap.
+  ///
+  /// In en, this message translates to:
+  /// **'Watch gap'**
+  String get latencyOverlayWatchGap;
+
+  /// No description provided for @latencyOverlaySmootherQueue.
+  ///
+  /// In en, this message translates to:
+  /// **'Smoother queue'**
+  String get latencyOverlaySmootherQueue;
+
+  /// No description provided for @latencyOverlayTouchpadGap.
+  ///
+  /// In en, this message translates to:
+  /// **'Touchpad gap'**
+  String get latencyOverlayTouchpadGap;
+
+  /// No description provided for @latencyOverlayEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'—'**
+  String get latencyOverlayEmpty;
+
+  /// No description provided for @latencyOverlayPercentiles.
+  ///
+  /// In en, this message translates to:
+  /// **'p50 {p50} · p95 {p95} ms'**
+  String latencyOverlayPercentiles(String p50, String p95);
+
+  /// No description provided for @latencyOverlayQueuePercentiles.
+  ///
+  /// In en, this message translates to:
+  /// **'p50 {p50} · p95 {p95} ms ({slices})'**
+  String latencyOverlayQueuePercentiles(String p50, String p95, int slices);
 }
 
 class _AppLocalizationsDelegate
