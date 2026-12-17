@@ -240,14 +240,12 @@ abstract final class KeyMap {
           : combo(Modifiers.leftAlt, HidKey.f4),
       NamedShortcut.closeTab => combo(primary, HidKey.keyW),
       NamedShortcut.newTab => combo(primary, HidKey.keyT),
-      NamedShortcut.nextTab => combo(
-          primary | Modifiers.leftAlt,
-          HidKey.arrowRight,
-        ),
-      NamedShortcut.previousTab => combo(
-          primary | Modifiers.leftAlt,
-          HidKey.arrowLeft,
-        ),
+      NamedShortcut.nextTab => platform.usesCommandModifier
+          ? combo(primary | Modifiers.leftAlt, HidKey.arrowRight)
+          : combo(primary, HidKey.pageDown),
+      NamedShortcut.previousTab => platform.usesCommandModifier
+          ? combo(primary | Modifiers.leftAlt, HidKey.arrowLeft)
+          : combo(primary, HidKey.pageUp),
       NamedShortcut.refresh => combo(primary, HidKey.keyR),
       NamedShortcut.quitApplication => platform.usesCommandModifier
           ? combo(primary, HidKey.keyQ)

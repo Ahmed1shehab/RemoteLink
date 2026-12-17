@@ -160,6 +160,42 @@ void main() {
       expect(windows.$2, HidKey.keyY);
     });
 
+    test('next and previous tab use Ctrl+Page keys on Windows', () {
+      final next = KeyMap.resolveShortcut(
+        NamedShortcut.nextTab,
+        PlatformKind.windows,
+      )!;
+      expect(next.$1.hasControl, isTrue);
+      expect(next.$1.hasAlt, isFalse);
+      expect(next.$2, HidKey.pageDown);
+
+      final previous = KeyMap.resolveShortcut(
+        NamedShortcut.previousTab,
+        PlatformKind.windows,
+      )!;
+      expect(previous.$1.hasControl, isTrue);
+      expect(previous.$1.hasAlt, isFalse);
+      expect(previous.$2, HidKey.pageUp);
+    });
+
+    test('next and previous tab keep macOS mapping', () {
+      final next = KeyMap.resolveShortcut(
+        NamedShortcut.nextTab,
+        PlatformKind.macos,
+      )!;
+      expect(next.$1.hasMeta, isTrue);
+      expect(next.$1.hasAlt, isTrue);
+      expect(next.$2, HidKey.arrowRight);
+
+      final previous = KeyMap.resolveShortcut(
+        NamedShortcut.previousTab,
+        PlatformKind.macos,
+      )!;
+      expect(previous.$1.hasMeta, isTrue);
+      expect(previous.$1.hasAlt, isTrue);
+      expect(previous.$2, HidKey.arrowLeft);
+    });
+
     test('Task Manager has no macOS keyboard equivalent', () {
       expect(
         KeyMap.resolveShortcut(
